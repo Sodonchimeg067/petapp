@@ -7,7 +7,8 @@
   // Бүх хүнд харагдах цэс
   const left = `<a href="/listings.html">Алдсан / олдсон</a>
                 <a href="/services.html">Үйлчилгээ</a>
-                <a href="/prices.html">Үнэ харьцуулах</a>`;
+                <a href="/prices.html">Үнэ харьцуулах</a>
+                <a href="/articles.html">Зөвлөгөө</a>`;
 
   let right;
   if (user) {

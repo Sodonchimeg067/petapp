@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Зөвлөгөө — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-head">
+      <h2>📚 Зөвлөгөө, нийтлэл</h2>
+    </div>
+
+    <!-- Сэдвээр шүүх (UC-03). Табуудыг JS-ээр TOPICS-оос үүсгэнэ. -->
+    <div class="tabs" id="topic-tabs"></div>
+    <div class="filters" style="grid-template-columns:1fr">
+      <input id="q" type="search" placeholder="Хайх: галзуу, туулга, өвөл...">
+    </div>
+
+    <p class="meta" id="count"></p>
+    <div id="list" class="grid"></div>
+    <div id="pager" class="pager"></div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/articles.js"></script>
+</body>
+</html>

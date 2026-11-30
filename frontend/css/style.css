@@ -231,3 +231,42 @@ input.invalid { border-color: var(--error); background: #fffafa; }
   /* Компьютер дээр газрын зураг гүйлгэхэд дагаж үлдэнэ */
   .services-layout .map { position: sticky; top: 12px; height: calc(100vh - 40px); max-height: 640px; }
 }
+
+/* ===== 4-р шат: зөвлөгөө, нийтлэл (UC-03) ===== */
+.article-card { padding: 0; overflow: hidden; margin: 0; text-decoration: none; color: inherit; display: flex; flex-direction: column; }
+.article-card img { width: 100%; height: 160px; object-fit: cover; }
+.article-card .body { padding: 12px 14px; }
+.article-card h3 { margin: 8px 0 6px; font-size: 1.05rem; line-height: 1.35; }
+.article-card p { margin: 0 0 8px; }
+.article-card:hover h3 { color: var(--primary-dark); }
+.tab.active .meta { color: #fff; opacity: .85; } /* идэвхтэй таб дээрх тоо */
+
+/* Зураггүй нийтлэлийн нүүр: сэдвийн өнгөтэй дэвсгэр + том дүрс */
+.article-cover { height: 120px; display: flex; align-items: center; justify-content: center; font-size: 3rem; background: #f0eee8; }
+.article-cover.small { height: 80px; font-size: 2.2rem; }
+.topic-vaccine { background: #e8f1fd; }
+.topic-deworming { background: #eef7e8; }
+.topic-nutrition { background: #fdf1e6; }
+.topic-care { background: #f3ecfb; }
+.topic-training { background: #fdf8e1; }
+.topic-safety { background: #fdecea; }
+
+/* Нийтлэлийн бие: уншихад таатай мөрийн урт, зай */
+.article-body { max-width: 760px; margin: 16px auto; }
+.article-body h1 { font-size: 1.6rem; line-height: 1.3; margin: 10px 0 6px; }
+.article-body a.tag { text-decoration: none; }
+.article-content { font-size: 1.05rem; line-height: 1.7; }
+.article-content h3 { margin: 24px 0 8px; }
+.article-content ul { padding-left: 22px; }
+.article-content li { margin: 4px 0; }
+#related-section { max-width: 760px; margin: 0 auto; }
+
+@media (min-width: 700px) {
+  .article-body h1 { font-size: 2rem; }
+}
+
+/* Нийтлэл хэвлэх: цэс, товчнуудыг нууна */
+@media print {
+  #site-header, .no-print { display: none !important; }
+  .article-body { border: none; max-width: none; }
+}

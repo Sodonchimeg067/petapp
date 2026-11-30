@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Зөвлөгөө — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <p style="margin-top:16px" class="no-print"><a href="/articles.html" id="back-link">← Бүх зөвлөгөө</a></p>
+    <div id="msg" class="message"></div>
+
+    <!-- Нийтлэлийн агуулга (JS-ээр бөглөнө) -->
+    <article class="card article-body" id="article"><p class="meta">Ачаалж байна...</p></article>
+
+    <!-- Ижил сэдвийн бусад нийтлэл -->
+    <section id="related-section" class="hidden no-print">
+      <h3>Холбоотой зөвлөгөө</h3>
+      <div id="related" class="grid"></div>
+    </section>
+  </main>
+  <footer class="no-print">© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/article.js"></script>
+</body>
+</html>

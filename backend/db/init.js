@@ -113,6 +113,9 @@ async function main() {
       (1, 1, 4, 'Цэвэрхэн, тохилог орчинтой.')
   `);
 
+  // 8) Жишээ зөвлөгөө, нийтлэлүүд (UC-03) — db/seed-articles.js
+  await require('./seed-articles').seedArticles(pool);
+
   console.log('Анхны өгөгдөл орлоо.');
   console.log('  Админ:      admin@petapp.mn / Admin12345');
   console.log('  Хэрэглэгч:  user@petapp.mn  / User12345');

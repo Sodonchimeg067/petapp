@@ -109,6 +109,15 @@ const LABELS = {
   category: { clinic: 'Мал эмнэлэг', grooming: 'Салон', boarding: 'Асрамж', shop: 'Дэлгүүр' },
 };
 const CATEGORY_ICON = { clinic: '🏥', grooming: '✂️', boarding: '🏠', shop: '🛒' };
+// 4-р шат: зөвлөгөөний сэдэв
+const TOPICS = {
+  care: { label: 'Арчилгаа', icon: '🧼' },
+  vaccine: { label: 'Вакцин', icon: '💉' },
+  deworming: { label: 'Туулга', icon: '🐛' },
+  nutrition: { label: 'Хооллолт', icon: '🍖' },
+  training: { label: 'Сургалт', icon: '🎾' },
+  safety: { label: 'Аюулгүй байдал', icon: '🛟' },
+};
 const SPECIES = ['Нохой', 'Муур', 'Шувуу', 'Туулай', 'Мэрэгч', 'Бусад'];
 
 // "2026-11-30T00:00:00.000Z" -> "2026-11-30"
@@ -163,4 +172,23 @@ function formatPrice(value) {
 function formatDistance(km) {
   if (km === null || km === undefined) return '';
   return km < 1 ? Math.round(km * 1000) + ' м' : km.toFixed(1) + ' км';
+}
+
+// Нийтлэлийн энгийн текстийг HTML болгох (UC-03).
+//   "## Гарчиг" → <h3>,  "- зүйл" → <ul><li>,  хоосон мөрөөр тусгаарласан хэсэг → <p>
+// ЭХЛЭЭД escapeHtml хийдэг тул текст дотор <script> гэх мэт байсан ч ажиллахгүй (XSS-ээс хамгаална).
+function renderArticle(text) {
+  // \r?\n — Windows дээр бичсэн текст "\r\n" мөр шилжилттэй байж болно
+  return String(text).trim().split(/\r?\n\s*\r?\n/).map((block) => {
+    const lines = block.trim().split(/\r?\n/);
+    if (lines[0].startsWith('## ')) {
+      // Гарчгийн доор шууд жагсаалт/текст үргэлжилж болно
+      const rest = lines.slice(1).join('\n');
+      return `<h3>${escapeHtml(lines[0].slice(3))}</h3>` + (rest ? renderArticle(rest) : '');
+    }
+    if (lines.every((l) => l.startsWith('- '))) {
+      return '<ul>' + lines.map((l) => `<li>${escapeHtml(l.slice(2))}</li>`).join('') + '</ul>';
+    }
+    return `<p>${lines.map(escapeHtml).join('<br>')}</p>`;
+  }).join('');
 }
