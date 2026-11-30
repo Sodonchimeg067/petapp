@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Админ — PetApp</title>
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container admin">
+    <h2>⚙ Админ хэсэг</h2>
+
+    <!-- Хэсэг солих цэс. href="#..." тул хуудсыг дахин ачаалахад сонгосон хэсэг хадгалагдана. -->
+    <nav class="tabs admin-tabs" id="admin-tabs">
+      <a class="tab" href="#dashboard">📊 Самбар</a>
+      <a class="tab" href="#reports">⚠ Мэдээлэл <span class="badge-count hidden" id="reports-badge"></span></a>
+      <a class="tab" href="#users">👥 Хэрэглэгч</a>
+      <a class="tab" href="#providers">🏥 Газар, үнэ</a>
+      <a class="tab" href="#articles">📚 Нийтлэл</a>
+      <a class="tab" href="#rules">💉 Вакцины дүрэм</a>
+      <a class="tab" href="#audit">📜 Түүх</a>
+    </nav>
+    <div id="msg" class="message"></div>
+
+    <!-- ===== 1. Хянах самбар ===== -->
+    <section id="sec-dashboard" class="admin-section hidden">
+      <div id="stats" class="stat-grid"></div>
+    </section>
+
+    <!-- ===== 2. Зохисгүй контентын мэдээлэл ===== -->
+    <section id="sec-reports" class="admin-section hidden">
+      <div class="tabs" id="report-filter">
+        <button class="tab active" data-status="open">Нээлттэй</button>
+        <button class="tab" data-status="closed">Хаагдсан</button>
+        <button class="tab" data-status="hidden">Нуусан контент</button>
+      </div>
+      <div id="report-list"></div>
+    </section>
+
+    <!-- ===== 3. Хэрэглэгч ===== -->
+    <section id="sec-users" class="admin-section hidden">
+      <div class="filters" style="grid-template-columns:2fr 1fr">
+        <input id="user-q" type="search" placeholder="Нэр, имэйл, утсаар хайх...">
+        <select id="user-status">
+          <option value="">Бүгд</option>
+          <option value="active">Идэвхтэй</option>
+          <option value="inactive">Идэвхгүй</option>
+        </select>
+      </div>
+      <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="user-table"></table></div>
+      <div id="user-pager" class="pager"></div>
+    </section>
+
+    <!-- ===== 4. Үйлчилгээний газар, үнэ ===== -->
+    <section id="sec-providers" class="admin-section hidden">
+      <div class="page-head" style="margin-top:0">
+        <input id="provider-q" type="search" placeholder="Газрын нэр, хаягаар хайх..." style="max-width:360px">
+        <button type="button" class="btn" id="provider-new">+ Газар нэмэх</button>
+      </div>
+      <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="provider-table"></table></div>
+
+      <!-- Газар нэмэх / засах маягт -->
+      <div class="card hidden" id="provider-editor">
+        <h3 id="provider-title" style="margin-top:0">Газар нэмэх</h3>
+        <form id="provider-form" novalidate>
+          <div class="form-row">
+            <div class="form-group"><label for="pv-name">Нэр *</label><input id="pv-name" name="name" maxlength="150"></div>
+            <div class="form-group">
+              <label for="pv-category">Ангилал *</label>
+              <select id="pv-category" name="category"></select>
+            </div>
+          </div>
+          <div class="form-group"><label for="pv-address">Хаяг *</label><input id="pv-address" name="address" maxlength="255"></div>
+          <div class="form-row">
+            <div class="form-group"><label for="pv-phone">Утас</label><input id="pv-phone" name="phone" maxlength="20"></div>
+            <div class="form-group"><label for="pv-hours">Цагийн хуваарь</label><input id="pv-hours" name="work_hours" maxlength="100" placeholder="Да-Ба 09:00-18:00"></div>
+          </div>
+          <div class="form-group">
+            <label>Байршил * <span class="meta" id="pv-coords"></span></label>
+            <div class="hint">Газрын зураг дээр дарж тэмдэглэнэ.</div>
+            <div id="pv-map" class="map map-small"></div>
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Хадгалах</button>
+            <button class="btn btn-outline" type="button" id="provider-cancel">Болих</button>
+            <button class="btn btn-danger hidden" type="button" id="provider-delete">Устгах</button>
+          </div>
+          <div id="provider-msg" class="message"></div>
+        </form>
+
+        <!-- Үнийн жагсаалт (зөвхөн хадгалсан газарт) -->
+        <div id="price-block" class="hidden">
+          <h3>💰 Үнийн мэдээлэл</h3>
+          <div class="table-wrap"><table class="records" id="price-table"></table></div>
+          <form id="price-form" class="price-form" novalidate>
+            <input id="pr-name" placeholder="Үйлчилгээ *" maxlength="150" list="pr-names">
+            <datalist id="pr-names"></datalist>
+            <input id="pr-price" type="number" min="0" step="500" placeholder="Үнэ ₮ *">
+            <input id="pr-source" placeholder="Эх сурвалж (утсаар лавласан г.м.)" maxlength="255">
+            <button class="btn btn-small" type="submit" id="pr-submit">Нэмэх</button>
+            <button class="btn btn-outline btn-small hidden" type="button" id="pr-cancel">Болих</button>
+          </form>
+          <div id="price-msg" class="message"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 5. Нийтлэл ===== -->
+    <section id="sec-articles" class="admin-section hidden">
+      <div class="page-head" style="margin-top:0">
+        <span></span>
+        <button type="button" class="btn" id="article-new">+ Нийтлэл бичих</button>
+      </div>
+      <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="article-table"></table></div>
+
+      <div class="card hidden" id="article-editor">
+        <h3 id="article-title" style="margin-top:0">Нийтлэл бичих</h3>
+        <form id="article-form" novalidate>
+          <div class="form-group"><label for="ar-title">Гарчиг *</label><input id="ar-title" name="title" maxlength="200"></div>
+          <div class="form-row">
+            <div class="form-group"><label for="ar-topic">Сэдэв *</label><select id="ar-topic" name="topic"></select></div>
+            <div class="form-group">
+              <label for="ar-published">Нийтлэх огноо</label>
+              <input id="ar-published" type="datetime-local">
+              <div class="hint">Ирээдүйн огноо сонговол тэр үед автоматаар нийтлэгдэнэ.</div>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label for="ar-content">Агуулга *</label>
+              <textarea id="ar-content" name="content" rows="18" maxlength="20000"></textarea>
+              <div class="hint"><code>## Гарчиг</code> — дэд гарчиг · <code>- зүйл</code> — жагсаалт · хоосон мөр — шинэ догол мөр</div>
+            </div>
+            <div class="form-group">
+              <label>Урьдчилан харах</label>
+              <div class="article-preview article-content" id="ar-preview"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="ar-photo">Нүүр зураг</label>
+            <div id="ar-photo-current" class="hidden">
+              <img id="ar-photo-img" alt="" style="max-width:200px;border-radius:8px;display:block;margin-bottom:6px">
+              <label class="checkbox" style="font-weight:normal"><input type="checkbox" id="ar-remove-photo"> Зургийг авах</label>
+            </div>
+            <input id="ar-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          </div>
+          <div class="actions">
+            <button class="btn" type="submit">Хадгалах</button>
+            <button class="btn btn-outline" type="button" id="article-cancel">Болих</button>
+            <button class="btn btn-danger hidden" type="button" id="article-delete">Устгах</button>
+          </div>
+          <div id="article-msg" class="message"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ===== 6. Вакцин, туулгын дүрэм ===== -->
+    <section id="sec-rules" class="admin-section hidden">
+      <p class="meta">Давтамжийг өөрчлөхөд өмнө бүртгэгдсэн бичлэгийн дараагийн хугацаа өөрчлөгдөхгүй — зөвхөн шинэ бүртгэлд үйлчилнэ.</p>
+      <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="rule-table"></table></div>
+      <form id="rule-form" class="card price-form" novalidate>
+        <select id="ru-type"><option value="vaccine">Вакцин</option><option value="deworming">Туулга</option></select>
+        <input id="ru-name" placeholder="Нэр *" maxlength="100">
+        <input id="ru-days" type="number" min="1" max="3650" placeholder="Давтамж (хоног) *">
+        <button class="btn btn-small" type="submit" id="ru-submit">Нэмэх</button>
+        <button class="btn btn-outline btn-small hidden" type="button" id="ru-cancel">Болих</button>
+      </form>
+      <div id="rule-msg" class="message"></div>
+    </section>
+
+    <!-- ===== 7. Үйлдлийн түүх ===== -->
+    <section id="sec-audit" class="admin-section hidden">
+      <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="audit-table"></table></div>
+      <div id="audit-pager" class="pager"></div>
+    </section>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/map.js"></script>
+  <script src="/js/admin.js"></script>
+  <script src="/js/admin-providers.js"></script>
+  <script src="/js/admin-articles.js"></script>
+</body>
+</html>

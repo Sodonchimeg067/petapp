@@ -45,6 +45,8 @@ app.use('/api/reminders', require('./routes/reminders'));
 app.use('/api/providers', require('./routes/providers'));
 // 4-р шат — UC-03: зөвлөгөө, нийтлэл
 app.use('/api/articles', require('./routes/articles'));
+// 5-р шат — UC-08: админ хэсэг (зөвхөн admin эрхтэй)
+app.use('/api/admin', require('./routes/admin'));
 
 // Серверийн төлөв шалгах
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

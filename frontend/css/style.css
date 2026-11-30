@@ -270,3 +270,39 @@ input.invalid { border-color: var(--error); background: #fffafa; }
   #site-header, .no-print { display: none !important; }
   .article-body { border: none; max-width: none; }
 }
+
+/* ===== 5-р шат: админ хэсэг (UC-08) ===== */
+.admin-tabs { margin: 8px 0 16px; }
+.admin-tabs .tab { text-decoration: none; color: var(--text); }
+.admin-tabs .tab.active { color: #fff; }
+.badge-count { display: inline-block; min-width: 18px; padding: 0 6px; border-radius: 99px; background: var(--error); color: #fff; font-size: .75rem; text-align: center; }
+
+/* Хянах самбарын тоон хавтанцар */
+.stat-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.stat { margin: 0; text-decoration: none; color: inherit; }
+a.stat:hover { border-color: var(--primary); }
+.stat-number { font-size: 2rem; font-weight: 700; line-height: 1.1; }
+.stat.warn { border-color: var(--error); background: #fffafa; }
+.stat.warn .stat-number { color: var(--error); }
+
+/* Мэдээллийн карт */
+.report { margin: 0 0 12px; }
+.report-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.quote { border-left: 3px solid var(--border); padding: 4px 10px; margin: 6px 0; color: var(--muted); white-space: pre-line; }
+
+/* Админы хүснэгт: картын дотор зай */
+.admin-table th:first-child, .admin-table td:first-child { padding-left: 14px; }
+.admin-table td { white-space: normal; vertical-align: top; }
+
+/* Үнэ, дүрэм нэмэх нэг мөр маягт */
+.price-form { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 12px; }
+
+/* Нийтлэлийн урьдчилан харах хэсэг */
+.article-preview { border: 1px dashed var(--border); border-radius: 8px; padding: 10px 14px; max-height: 460px; overflow-y: auto; background: #fff; font-size: .95rem; }
+.article-preview h3 { margin-top: 12px; }
+
+@media (min-width: 700px) {
+  .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  .price-form { grid-template-columns: 2fr 1fr 2fr auto auto; align-items: center; }
+  #rule-form.price-form { grid-template-columns: 1fr 2fr 1fr auto auto; }
+}

@@ -17,7 +17,7 @@
       <a href="/pets.html#notifications" class="bell" title="Сануулга">🔔<span id="bell-count" class="bell-count hidden"></span></a>
       <a href="/my-listings.html">Миний зарууд</a>
       <a href="/profile.html">👤 ${escapeHtml(user.name)}</a>
-      ${user.role === 'admin' ? '<a href="/admin.html">Админ</a>' : ''}
+      ${user.role === 'admin' ? '<a href="/admin.html">⚙ Удирдлага</a>' : ''}
       <a href="#" id="logout-link">Гарах</a>`;
   } else {
     right = `<a href="/login.html">Нэвтрэх</a>
