@@ -195,3 +195,39 @@ input.invalid { border-color: var(--error); background: #fffafa; }
 .pw-rules li.ok::before { content: "✓ "; }
 
 .btn:disabled { opacity: .6; cursor: wait; }
+
+/* ===== 3-р шат: үйлчилгээний газар, сэтгэгдэл (UC-02, UC-07) ===== */
+/* Жагсаалт + газрын зураг: утсанд дээрээс доош, компьютер дээр зэрэгцээ */
+.services-layout { display: grid; grid-template-columns: 1fr; gap: 16px; margin-top: 12px; }
+.services-layout .map { height: 320px; }
+.provider-card { margin: 0 0 12px; }
+.provider-card h3 { margin: 6px 0 4px; font-size: 1.1rem; }
+.provider-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+/* Од */
+.stars { color: #f2a600; letter-spacing: 1px; }
+
+/* Үнэлгээний тойм: том тоо + баганан график */
+.rating-big { display: flex; align-items: center; gap: 12px; margin-bottom: 10px; }
+.rating-number { font-size: 2.4rem; font-weight: 700; line-height: 1; }
+.rating-row { display: grid; grid-template-columns: 32px 1fr 28px; gap: 8px; align-items: center; font-size: .9rem; }
+.rating-row .bar { background: #f0eee8; border-radius: 99px; height: 8px; overflow: hidden; }
+.rating-row .bar div { background: #f2a600; height: 100%; }
+
+/* Од сонгогч: radio-г нууж, label-ийг од болгоно.
+   row-reverse ашигласан тул HTML-д 5→1 дарааллаар бичээд, дэлгэцэнд 1→5 харагдана.
+   Ингэснээр "~" (дараагийн ах дүү) сонгогчоор хулганатай/сонгосон одноос зүүн талынхыг будна. */
+.star-input { display: inline-flex; flex-direction: row-reverse; gap: 2px; margin-bottom: 10px; }
+.star-input input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.star-input label { font-size: 2rem; color: #ddd; cursor: pointer; line-height: 1; }
+.star-input input:checked ~ label,
+.star-input label:hover,
+.star-input label:hover ~ label { color: #f2a600; }
+.star-input input:focus-visible + label { outline: 2px solid var(--primary); border-radius: 4px; }
+
+@media (min-width: 900px) {
+  .services-filters { grid-template-columns: 2fr 1fr 1fr auto; }
+  .services-layout { grid-template-columns: 1fr 1fr; align-items: start; }
+  /* Компьютер дээр газрын зураг гүйлгэхэд дагаж үлдэнэ */
+  .services-layout .map { position: sticky; top: 12px; height: calc(100vh - 40px); max-height: 640px; }
+}

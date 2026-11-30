@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Үнэ харьцуулах — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-head">
+      <h2>💰 Үнэ харьцуулах</h2>
+      <a href="/services.html" class="btn btn-outline">🗺 Газрын жагсаалт</a>
+    </div>
+
+    <form id="search-form" class="card" novalidate>
+      <div class="form-group" style="margin-bottom:8px">
+        <label for="q">Ямар үйлчилгээний үнэ харах вэ?</label>
+        <!-- datalist: бичих явцад байгаа үйлчилгээний нэрсийг санал болгоно -->
+        <input id="q" type="search" list="service-names" placeholder="Жишээ: Галзуугийн вакцин" autocomplete="off">
+        <datalist id="service-names"></datalist>
+      </div>
+      <div class="tabs" id="quick"></div>
+    </form>
+
+    <div id="msg" class="message"></div>
+    <div id="result"></div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/prices.js"></script>
+</body>
+</html>

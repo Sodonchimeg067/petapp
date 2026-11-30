@@ -172,6 +172,7 @@ CREATE TABLE reviews (
   comment      TEXT        NOT NULL,
   status       VARCHAR(10) NOT NULL DEFAULT 'visible' CHECK (status IN ('visible', 'hidden')),
   created_at   TIMESTAMP   NOT NULL DEFAULT NOW(),
+  updated_at   TIMESTAMP   NULL,                         -- НЭМЭЛТ: засагдсан бол "(зассан)" гэж харуулна
   CONSTRAINT uq_review_once UNIQUE (provider_id, user_id)
 );
 CREATE INDEX idx_reviews_user ON reviews (user_id);

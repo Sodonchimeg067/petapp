@@ -41,6 +41,8 @@ app.use('/api/reports', require('./routes/reports'));
 app.use('/api/pets', require('./routes/pets'));
 app.use('/api/vaccine-rules', require('./routes/vaccineRules'));
 app.use('/api/reminders', require('./routes/reminders'));
+// 3-р шат — UC-02, UC-07: үйлчилгээний газар, үнэ харьцуулах, сэтгэгдэл
+app.use('/api/providers', require('./routes/providers'));
 
 // Серверийн төлөв шалгах
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

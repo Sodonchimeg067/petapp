@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Үйлчилгээний газар — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-head">
+      <h2>Үйлчилгээний газар</h2>
+      <a href="/prices.html" class="btn btn-outline">💰 Үнэ харьцуулах</a>
+    </div>
+
+    <!-- Ангиллаар шүүх (UC-02) -->
+    <div class="tabs" id="category-tabs">
+      <button class="tab active" data-category="">Бүгд</button>
+      <button class="tab" data-category="clinic">🏥 Мал эмнэлэг</button>
+      <button class="tab" data-category="grooming">✂️ Салон</button>
+      <button class="tab" data-category="boarding">🏠 Асрамж</button>
+      <button class="tab" data-category="shop">🛒 Дэлгүүр</button>
+    </div>
+
+    <div class="filters services-filters">
+      <input id="q" type="search" placeholder="Нэр, хаягаар хайх...">
+      <select id="sort" aria-label="Эрэмбэлэх">
+        <option value="rating">Үнэлгээ өндрөөс</option>
+        <option value="distance">Ойроос нь</option>
+        <option value="name">Нэрээр</option>
+      </select>
+      <select id="radius" aria-label="Радиус" disabled>
+        <option value="">Бүх зай</option>
+        <option value="2">2 км дотор</option>
+        <option value="5">5 км дотор</option>
+        <option value="10">10 км дотор</option>
+      </select>
+      <button type="button" class="btn btn-outline" id="locate-btn">📍 Миний ойролцоо</button>
+    </div>
+    <div id="msg" class="message"></div>
+
+    <!-- Жагсаалт + газрын зураг (компьютер дээр зэрэгцээ, утсанд дээрээс доош) -->
+    <div class="services-layout">
+      <div id="map" class="map"></div>
+      <div>
+        <p class="meta" id="count"></p>
+        <div id="list"></div>
+      </div>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/map.js"></script>
+  <script src="/js/services.js"></script>
+</body>
+</html>

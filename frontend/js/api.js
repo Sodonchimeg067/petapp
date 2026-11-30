@@ -105,7 +105,10 @@ const LABELS = {
   // 2-р шат: амьтны профайл, вакцин/туулга
   gender: { male: 'Эр', female: 'Эм', unknown: 'Тодорхойгүй' },
   record: { vaccine: 'Вакцин', deworming: 'Туулга' },
+  // 3-р шат: үйлчилгээний газрын ангилал
+  category: { clinic: 'Мал эмнэлэг', grooming: 'Салон', boarding: 'Асрамж', shop: 'Дэлгүүр' },
 };
+const CATEGORY_ICON = { clinic: '🏥', grooming: '✂️', boarding: '🏠', shop: '🛒' };
 const SPECIES = ['Нохой', 'Муур', 'Шувуу', 'Туулай', 'Мэрэгч', 'Бусад'];
 
 // "2026-11-30T00:00:00.000Z" -> "2026-11-30"
@@ -142,4 +145,22 @@ function dueBadge(daysLeft) {
   if (daysLeft === 0) return '<span class="tag tag-soon">Өнөөдөр</span>';
   if (daysLeft <= 7) return `<span class="tag tag-soon">${daysLeft} хоног үлдсэн</span>`;
   return `<span class="tag tag-ok">${daysLeft} хоног үлдсэн</span>`;
+}
+
+// Үнэлгээг одоор харуулах: 4.3 → "★★★★☆". Бүхэл од л зурна.
+// 4.75-аас дээш бол 5 од — 4.5-ыг 5 од гэж хөөргөхгүйн тулд энгийн бөөрөнхийлөлт ашиглаагүй.
+function stars(rating) {
+  const n = Math.min(5, Math.floor((Number(rating) || 0) + 0.25));
+  return '<span class="stars" aria-label="' + n + ' од">' + '★'.repeat(n) + '☆'.repeat(5 - n) + '</span>';
+}
+
+// Үнийг мянгатын тусгаарлагчтай: 25000 → "25,000₮"
+function formatPrice(value) {
+  return Number(value).toLocaleString('en-US') + '₮';
+}
+
+// Зай: 0.4 → "400 м", 3.2 → "3.2 км"
+function formatDistance(km) {
+  if (km === null || km === undefined) return '';
+  return km < 1 ? Math.round(km * 1000) + ' м' : km.toFixed(1) + ' км';
 }

@@ -23,19 +23,23 @@ router.post('/', requireAuth, reportLimiter, async (req, res, next) => {
 
     // Мэдээлж буй зүйл байгаа эсэхийг шалгана
     const table = target_type === 'listing' ? 'listings' : 'reviews';
-    const t = await pool.query(`SELECT id FROM ${table} WHERE id = $1`, [target_id]);
+    const t = await pool.query(`SELECT id, user_id FROM ${table} WHERE id = $1`, [Number(target_id) || 0]);
     if (!t.rows[0]) return res.status(404).json({ error: 'Олдсонгүй.' });
+    // Өөрийн зар, сэтгэгдлийг өөрөө мэдээлэх шаардлагагүй (засах, устгах боломжтой)
+    if (t.rows[0].user_id === req.user.id) {
+      return res.status(400).json({ error: 'Өөрийн бичсэн зүйлийг мэдээлэх боломжгүй.' });
+    }
 
     // Нэг хүн нэг зүйлийг давхар мэдээлэхгүй
     const dup = await pool.query(
       `SELECT id FROM reports WHERE reporter_id=$1 AND target_type=$2 AND target_id=$3 AND status='open'`,
-      [req.user.id, target_type, target_id]
+      [req.user.id, target_type, t.rows[0].id]
     );
     if (dup.rows[0]) return res.status(409).json({ error: 'Та үүнийг аль хэдийн мэдээлсэн байна.' });
 
     await pool.query(
       'INSERT INTO reports (reporter_id, target_type, target_id, reason) VALUES ($1, $2, $3, $4)',
-      [req.user.id, target_type, target_id, reason.trim()]
+      [req.user.id, target_type, t.rows[0].id, reason.trim()]
     );
     res.status(201).json({ message: 'Мэдээлэл админд илгээгдлээ. Баярлалаа.' });
   } catch (err) {

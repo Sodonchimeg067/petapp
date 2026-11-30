@@ -5,7 +5,9 @@
   const user = Auth.getUser();
 
   // Бүх хүнд харагдах цэс
-  const left = `<a href="/listings.html">Алдсан / олдсон</a>`;
+  const left = `<a href="/listings.html">Алдсан / олдсон</a>
+                <a href="/services.html">Үйлчилгээ</a>
+                <a href="/prices.html">Үнэ харьцуулах</a>`;
 
   let right;
   if (user) {

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Үйлчилгээний газар — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <p style="margin-top:16px"><a href="/services.html">← Бүх газар</a></p>
+    <div id="msg" class="message"></div>
+
+    <div class="detail">
+      <!-- Зүүн тал: мэдээлэл, газрын зураг, үнэ -->
+      <div>
+        <div class="card" id="info"><p class="meta">Ачаалж байна...</p></div>
+        <div class="card">
+          <h3 style="margin-top:0">💰 Үнийн мэдээлэл</h3>
+          <div id="prices"></div>
+        </div>
+      </div>
+
+      <!-- Баруун тал: үнэлгээ, сэтгэгдэл (UC-07) -->
+      <div>
+        <div class="card">
+          <h3 style="margin-top:0">⭐ Үнэлгээ</h3>
+          <div id="rating-summary"></div>
+        </div>
+        <div class="card" id="my-review-card"></div>
+        <div class="card">
+          <h3 style="margin-top:0">💬 Сэтгэгдэл</h3>
+          <div id="reviews"></div>
+          <div id="review-pager" class="pager"></div>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/map.js"></script>
+  <script src="/js/service.js"></script>
+</body>
+</html>
