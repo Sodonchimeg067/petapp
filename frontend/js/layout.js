@@ -10,14 +10,22 @@
                 <a href="/prices.html">Үнэ харьцуулах</a>
                 <a href="/articles.html">Зөвлөгөө</a>`;
 
+  const isAdmin = user && user.role === 'admin';
   let right;
-  if (user) {
+  if (isAdmin) {
+    // Админ бүртгэлийг зөвхөн удирдлагад ашиглана: хувийн хэсгүүд (амьтан, зар,
+    // сануулга) цэсэнд харагдахгүй. Нийтийн цэс үлдэнэ — контент сайт дээр хэрхэн
+    // харагдахыг шалгахад хэрэгтэй. (Энэ нь эрхийн хамгаалалт биш, зөвхөн цэс.)
+    right = `
+      <a href="/admin.html">⚙ Удирдлага</a>
+      <a href="/profile.html">👤 ${escapeHtml(user.name)}</a>
+      <a href="#" id="logout-link">Гарах</a>`;
+  } else if (user) {
     right = `
       <a href="/pets.html">Миний амьтад</a>
       <a href="/pets.html#notifications" class="bell" title="Сануулга">🔔<span id="bell-count" class="bell-count hidden"></span></a>
       <a href="/my-listings.html">Миний зарууд</a>
       <a href="/profile.html">👤 ${escapeHtml(user.name)}</a>
-      ${user.role === 'admin' ? '<a href="/admin.html">⚙ Удирдлага</a>' : ''}
       <a href="#" id="logout-link">Гарах</a>`;
   } else {
     right = `<a href="/login.html">Нэвтрэх</a>
@@ -41,7 +49,8 @@
   }
 
   // UC-05.4: Уншаагүй сануулгын тоог хонх дээр харуулна
-  if (user) refreshBell();
+  // Админы цэсэнд хонх байхгүй тул серверээс тоо асуухгүй
+  if (user && !isAdmin) refreshBell();
 })();
 
 // Хонхны тоог серверээс авч шинэчлэх. Мэдэгдэл уншсаны дараа ч дуудна.
