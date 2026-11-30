@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Дижитал карт — PetApp</title>
+  <!-- Хайлтын системд нийтийн картыг индексжүүлэхгүй (хувийн мэдээлэл) -->
+  <meta name="robots" content="noindex">
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/css/pet-card.css">
+</head>
+<body>
+  <header id="site-header" class="no-print"></header>
+  <main class="container">
+    <div id="msg" class="message"></div>
+
+    <!-- Зөвхөн эзэнд харагдах удирдлага -->
+    <div id="owner-tools" class="card no-print hidden">
+      <div class="actions" style="margin-top:0">
+        <button type="button" class="btn btn-small" id="print-btn">🖨 Хэвлэх / PDF</button>
+        <button type="button" class="btn btn-outline btn-small" id="copy-btn">🔗 Холбоос хуулах</button>
+        <button type="button" class="btn btn-outline btn-small" id="regen-btn">♻ Холбоос шинэчлэх</button>
+        <a class="btn btn-outline btn-small" id="back-link" href="/pets.html">← Профайл руу</a>
+      </div>
+      <p class="hint meta" style="margin-bottom:0">
+        QR кодыг уншуулсан хүн энэ картыг нэвтрэлгүйгээр харна. Хүзүүвч дээр наах эсвэл хэвлэж авч явахад тохиромжтой.
+        "Холбоос шинэчлэх" дарвал хуучин QR код ажиллахаа болино.
+      </p>
+      <div id="tool-msg" class="message"></div>
+    </div>
+
+    <!-- Карт өөрөө (JS-ээр бөглөнө) -->
+    <div id="card-root"></div>
+  </main>
+  <footer class="no-print">© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/pet-card.js"></script>
+</body>
+</html>

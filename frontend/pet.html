@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Амьтны профайл — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <p style="margin-top:16px"><a href="/pets.html">← Миний амьтад</a></p>
+    <div id="msg" class="message"></div>
+
+    <!-- UC-05.1: Амьтны үндсэн мэдээлэл -->
+    <div class="card pet-head" id="pet-info"><p class="meta">Ачаалж байна...</p></div>
+
+    <!-- UC-05.2: Вакцин, туулгын бүртгэл -->
+    <div class="card">
+      <h3 style="margin-top:0">💉 Вакцин, туулгын бүртгэл</h3>
+      <div class="table-wrap">
+        <table class="records">
+          <thead>
+            <tr><th>Төрөл</th><th>Нэр</th><th>Хийлгэсэн</th><th>Дараагийн</th><th>Төлөв</th><th></th></tr>
+          </thead>
+          <tbody id="record-rows"></tbody>
+        </table>
+      </div>
+      <p class="hint meta">Саарал мөр — дараа нь дахин хийлгэсэн тул хугацааг нь тооцохгүй (түүх).</p>
+    </div>
+
+    <!-- Бүртгэл нэмэх / засах маягт -->
+    <div class="card" id="record-card">
+      <h3 style="margin-top:0" id="record-title">Шинэ бүртгэл нэмэх</h3>
+      <form id="record-form" novalidate>
+        <div class="form-group">
+          <label for="rule_id">Вакцин / туулга *</label>
+          <select id="rule_id" name="rule_id"></select>
+          <div class="hint" id="rule-hint"></div>
+        </div>
+        <!-- "Бусад" сонгосон үед л харагдана -->
+        <div class="form-row hidden" id="custom-fields">
+          <div class="form-group">
+            <label for="type">Төрөл *</label>
+            <select id="type" name="type">
+              <option value="vaccine">Вакцин</option>
+              <option value="deworming">Туулга</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="rec-name">Нэр *</label><input id="rec-name" name="name" maxlength="100" placeholder="Жишээ: Лептоспирозын вакцин"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="date">Хийлгэсэн огноо *</label><input id="date" name="date" type="date" required></div>
+          <div class="form-group">
+            <label for="next_due_date">Дараагийн хугацаа</label>
+            <input id="next_due_date" name="next_due_date" type="date">
+            <div class="hint">Дүрмээр автоматаар бөглөгдөнө. Эмч өөр хугацаа зөвлөсөн бол өөрчилнө үү.</div>
+          </div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit" id="record-submit">Нэмэх</button>
+          <button class="btn btn-outline hidden" type="button" id="record-cancel">Болих</button>
+        </div>
+        <div id="record-msg" class="message"></div>
+      </form>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/pet.js"></script>
+</body>
+</html>

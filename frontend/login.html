@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Нэвтрэх — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="card form-page">
+      <h2>Нэвтрэх</h2>
+      <form id="login-form" novalidate>
+        <div class="form-group"><label for="email">Имэйл</label><input id="email" type="email" required></div>
+        <div class="form-group"><label for="password">Нууц үг</label><input id="password" type="password" required></div>
+        <button class="btn" type="submit">Нэвтрэх</button>
+        <div id="msg" class="message"></div>
+      </form>
+      <p><a href="/forgot-password.html">Нууц үгээ мартсан уу?</a></p>
+      <p>Бүртгэлгүй юу? <a href="/register.html">Бүртгүүлэх</a></p>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src=/js/login.js></script>
+</body>
+</html>

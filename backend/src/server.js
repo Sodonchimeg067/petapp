@@ -1,0 +1,85 @@
+// =====================================================================
+// Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ — Express сервер
+// 1) /api/...  хаягаар REST API үйлчилнэ
+// 2) frontend/ хавтас дахь HTML, CSS, JS файлуудыг хөтөч рүү илгээнэ
+// =====================================================================
+require('dotenv').config();
+const path = require('path');
+const express = require('express');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+
+const app = express();
+
+// Аюулгүй байдлын HTTP толгойнууд. Leaflet-ийн газрын зургийн
+// хавтан (tile) зургийг зөвшөөрөхийн тулд CSP-г тохируулсан.
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:', 'https://tile.openstreetmap.org', 'https://*.tile.openstreetmap.org'],
+      },
+    },
+  })
+);
+
+// JSON хэлбэрийн хүсэлтийн биеийг уншина
+app.use(express.json({ limit: '1mb' }));
+
+// Нэвтрэх, бүртгүүлэх оролдлогыг хязгаарлана (15 минутад 50 удаа)
+const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, max: 50 });
+
+// ----- API маршрутууд -----
+app.use('/api/auth', authLimiter, require('./routes/auth'));
+app.use('/api/users', require('./routes/users'));
+app.use('/api/listings', require('./routes/listings'));
+app.use('/api/reports', require('./routes/reports'));
+// 2-р шат — UC-05: амьтны профайл, вакцин/туулга, дижитал карт, сануулга
+app.use('/api/pets', require('./routes/pets'));
+app.use('/api/vaccine-rules', require('./routes/vaccineRules'));
+app.use('/api/reminders', require('./routes/reminders'));
+
+// Серверийн төлөв шалгах
+app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+
+// Олдоогүй API хаяг
+app.use('/api', (req, res) => res.status(404).json({ error: 'Хаяг олдсонгүй.' }));
+
+// ----- Хэрэглэгчийн оруулсан зургууд -----
+app.use('/uploads', express.static(require('./utils/upload').UPLOAD_DIR));
+
+// ----- Зарын хуваалцах хуудас: Open Graph мета таг (UC-06.6) -----
+// Facebook-д холбоос хуваалцахад зураг, гарчиг харагдахын тулд
+// сервер дээр мета тагийг HTML-д оруулж илгээнэ.
+app.get('/listing/:id', require('./routes/sharePage'));
+
+// ----- Frontend (статик файл) -----
+app.use(express.static(path.join(__dirname, '..', '..', 'frontend')));
+
+// ----- Алдаа барих (NFR-07: ойлгомжтой алдааны мэдэгдэл) -----
+app.use((err, req, res, next) => {
+  // Зургийн алдаа (multer)
+  if (err.code === 'LIMIT_FILE_SIZE') {
+    return res.status(400).json({ error: 'Зургийн хэмжээ 5 MB-аас ихгүй байна.' });
+  }
+  if (err.message === 'INVALID_IMAGE') {
+    return res.status(400).json({ error: 'Зөвхөн JPG, PNG, WebP зураг оруулна уу.' });
+  }
+  // PostgreSQL-ийн CHECK хязгаарлалт зөрчигдсөн (жишээ нь ирээдүйн огноо).
+  // Сервер ба өгөгдлийн сангийн цагийн бүс зөрүүтэй үед гарч болно.
+  if (err.code === '23514') {
+    return res.status(400).json({ error: 'Оруулсан утга зөвшөөрөгдөх хязгаараас гадуур байна (огноо ирээдүйд байж болохгүй).' });
+  }
+  console.error(err);
+  res.status(500).json({ error: 'Серверт алдаа гарлаа. Түр хүлээгээд дахин оролдоно уу.' });
+});
+
+const PORT = process.env.PORT || 4000;
+app.listen(PORT, () => {
+  console.log(`Сервер ажиллаж байна: http://localhost:${PORT}`);
+  // UC-05.4: Вакцин/туулгын сануулгыг тогтмол шалгаж илгээх ажлыг эхлүүлнэ
+  require('./jobs/reminders').startReminderJob();
+});

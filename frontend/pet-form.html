@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Амьтан нэмэх — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="card" style="max-width:640px;margin:24px auto">
+      <h2 id="form-title">Амьтан нэмэх</h2>
+      <form id="pet-form" novalidate>
+        <div class="form-row">
+          <div class="form-group"><label for="name">Нэр *</label><input id="name" name="name" maxlength="100" required placeholder="Жишээ: Бобо"></div>
+          <div class="form-group"><label for="species">Төрөл *</label><select id="species" name="species" required></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="breed">Үүлдэр</label><input id="breed" name="breed" maxlength="100" placeholder="Жишээ: Хотоша"></div>
+          <div class="form-group"><label for="color">Өнгө</label><input id="color" name="color" maxlength="50" placeholder="Жишээ: хар цагаан"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="gender">Хүйс</label>
+            <select id="gender" name="gender">
+              <option value="unknown">Тодорхойгүй</option>
+              <option value="male">Эр</option>
+              <option value="female">Эм</option>
+            </select>
+          </div>
+          <div class="form-group"><label for="birth_date">Төрсөн огноо</label><input id="birth_date" name="birth_date" type="date"></div>
+        </div>
+        <div class="form-group">
+          <label for="notes">Тэмдэглэл</label>
+          <textarea id="notes" name="notes" rows="3" maxlength="500" placeholder="Харшил, эмчилгээ, онцлог зан төлөв гэх мэт"></textarea>
+          <div class="hint">Дижитал карт дээр харагдана.</div>
+        </div>
+        <div class="form-group">
+          <label for="photo">Зураг</label>
+          <img id="preview" class="pet-photo hidden" alt="" style="max-width:200px;border-radius:8px;margin-bottom:6px">
+          <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="hint">JPG, PNG, WebP. 5 MB хүртэл.</div>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit" id="submit-btn">Хадгалах</button>
+          <a class="btn btn-outline" href="/pets.html" id="cancel-link">Болих</a>
+        </div>
+        <div id="msg" class="message"></div>
+      </form>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/pet-form.js"></script>
+</body>
+</html>

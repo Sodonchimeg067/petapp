@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Миний бүртгэл — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <h2>Миний бүртгэл</h2>
+
+    <div class="card">
+      <h3>Хувийн мэдээлэл</h3>
+      <form id="profile-form" novalidate>
+        <div class="form-group"><label>Имэйл</label><input id="email" disabled></div>
+        <div class="form-group"><label for="name">Нэр</label><input id="name" required maxlength="100"></div>
+        <div class="form-group"><label for="phone">Утас</label><input id="phone" type="tel"></div>
+        <button class="btn" type="submit">Хадгалах</button>
+        <div id="profile-msg" class="message"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Нууц үг солих</h3>
+      <form id="password-form" novalidate>
+        <div class="form-group"><label for="current">Одоогийн нууц үг</label><input id="current" type="password"></div>
+        <div class="form-group"><label for="new">Шинэ нууц үг</label><input id="new" type="password"><div class="hint">8-аас дээш тэмдэгт, үсэг болон тоо агуулсан.</div></div>
+        <button class="btn" type="submit">Солих</button>
+        <div id="password-msg" class="message"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h3>Хувийн мэдээллийн зөвшөөрөл</h3>
+      <p>Төлөв: <strong id="consent-status">...</strong></p>
+      <p class="hint">Зөвшөөрлөө цуцалбал зар нийтлэх боломжгүй болно.</p>
+      <button id="consent-btn" class="btn btn-outline" type="button"></button>
+      <div id="consent-msg" class="message"></div>
+    </div>
+
+    <div class="card">
+      <h3>Бүртгэл устгах</h3>
+      <p>Таны бүртгэл болон амьтад, зар, сэтгэгдэл зэрэг бүх мэдээлэл бүрмөсөн устна.</p>
+      <form id="delete-form" novalidate>
+        <div class="form-group"><label for="delete-password">Баталгаажуулах нууц үг</label><input id="delete-password" type="password"></div>
+        <button class="btn btn-danger" type="submit">Бүртгэлээ устгах</button>
+        <div id="delete-msg" class="message"></div>
+      </form>
+    </div>
+  </main>
+  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src=/js/profile.js></script>
+</body>
+</html>
