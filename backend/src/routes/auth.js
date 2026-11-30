@@ -25,33 +25,52 @@ function createToken(user) {
 // ---------------------------------------------------------------
 router.post('/register', async (req, res, next) => {
   try {
-    const { name, email, phone, password, consent } = req.body;
+    // Эхний, сүүлийн хоосон зайг арилгана. Имэйлийг жижиг үсгээр хадгална
+    // (User@Mail.com, user@mail.com хоёрыг нэг бүртгэл гэж үзнэ).
+    const name = typeof req.body.name === 'string' ? req.body.name.trim() : '';
+    const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
+    const phone = typeof req.body.phone === 'string' ? req.body.phone.trim() : '';
+    const { password, consent } = req.body;
 
-    // 1) Оролтыг шалгах
-    if (!isText(name, 100)) return res.status(400).json({ error: 'Нэрээ оруулна уу.' });
-    if (!isEmail(email)) return res.status(400).json({ error: 'Имэйл хаяг буруу байна.' });
-    if (phone && !isPhone(phone)) return res.status(400).json({ error: 'Утасны дугаар буруу байна.' });
+    // 1) Оролтыг шалгах (NFR-17). Хөтөч дээр шалгасан ч сервер дээр заавал дахин шалгана.
+    if (!isText(name, 100) || name.length < 2) return res.status(400).json({ error: 'Нэрээ оруулна уу (2-100 тэмдэгт).', field: 'name' });
+    if (!isEmail(email) || email.length > 255) return res.status(400).json({ error: 'Имэйл хаяг буруу байна.', field: 'email' });
+    if (phone && !isPhone(phone)) return res.status(400).json({ error: 'Утасны дугаар буруу байна.', field: 'phone' });
     if (!isStrongPassword(password)) {
-      return res.status(400).json({ error: 'Нууц үг 8-аас дээш тэмдэгттэй, үсэг болон тоо агуулсан байх ёстой.' });
+      return res.status(400).json({ error: 'Нууц үг 8-аас дээш тэмдэгттэй, үсэг болон тоо агуулсан байх ёстой.', field: 'password' });
+    }
+    if (password.length > 72) {
+      // bcrypt нь эхний 72 байтыг л ашигладаг тул түүнээс урт нууц үгийг хүлээж авахгүй
+      return res.status(400).json({ error: 'Нууц үг 72 тэмдэгтээс ихгүй байна.', field: 'password' });
     }
     if (consent !== true) {
-      return res.status(400).json({ error: 'Хувийн мэдээллийн зөвшөөрөл өгөх шаардлагатай.' });
+      return res.status(400).json({ error: 'Хувийн мэдээллийн зөвшөөрөл өгөх шаардлагатай.', field: 'consent' });
     }
 
     // 2) Имэйл давхардсан эсэх
-    const exists = await pool.query('SELECT id FROM users WHERE email = $1', [email.toLowerCase()]);
+    const exists = await pool.query('SELECT id FROM users WHERE email = $1', [email]);
     if (exists.rows.length > 0) {
-      return res.status(409).json({ error: 'Энэ имэйлээр бүртгэл аль хэдийн үүссэн байна.' });
+      return res.status(409).json({ error: 'Энэ имэйлээр бүртгэл аль хэдийн үүссэн байна. Нэвтэрнэ үү.', field: 'email' });
     }
 
     // 3) Нууц үгийг хэшлээд хадгалах (NFR-14)
     const passwordHash = await bcrypt.hash(password, 10);
-    const result = await pool.query(
-      `INSERT INTO users (name, email, phone, password_hash, consent_given)
-       VALUES ($1, $2, $3, $4, TRUE)
-       RETURNING id, name, email, phone, role`,
-      [name.trim(), email.toLowerCase(), phone || null, passwordHash]
-    );
+    let result;
+    try {
+      result = await pool.query(
+        `INSERT INTO users (name, email, phone, password_hash, consent_given)
+         VALUES ($1, $2, $3, $4, TRUE)
+         RETURNING id, name, email, phone, role`,
+        [name, email, phone || null, passwordHash]
+      );
+    } catch (err) {
+      // Нэг имэйлээр зэрэг хоёр хүсэлт ирвэл 2-р алхмыг хоёулаа давж болно.
+      // Тэр үед UNIQUE хязгаарлалт (23505) барина — 500 биш ойлгомжтой алдаа буцаана.
+      if (err.code === '23505') {
+        return res.status(409).json({ error: 'Энэ имэйлээр бүртгэл аль хэдийн үүссэн байна. Нэвтэрнэ үү.', field: 'email' });
+      }
+      throw err;
+    }
     const user = result.rows[0];
 
     // 4) Шууд нэвтрүүлэх (NFR-27: 3 алхмаас ихгүй)
@@ -66,7 +85,8 @@ router.post('/register', async (req, res, next) => {
 // ---------------------------------------------------------------
 router.post('/login', async (req, res, next) => {
   try {
-    const { email, password } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
+    const { password } = req.body;
     if (!isEmail(email) || typeof password !== 'string') {
       return res.status(400).json({ error: 'Имэйл болон нууц үгээ оруулна уу.' });
     }
@@ -119,7 +139,7 @@ router.post('/login', async (req, res, next) => {
 // ---------------------------------------------------------------
 router.post('/forgot-password', async (req, res, next) => {
   try {
-    const { email } = req.body;
+    const email = typeof req.body.email === 'string' ? req.body.email.trim() : '';
     // Имэйл бүртгэлтэй эсэхээс үл хамааран ижил хариу өгнө (хэн бүртгэлтэйг задруулахгүй)
     const message = { message: 'Хэрэв энэ имэйл бүртгэлтэй бол сэргээх холбоос илгээгдлээ.' };
     if (!isEmail(email)) return res.json(message);

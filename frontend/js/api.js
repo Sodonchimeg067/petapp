@@ -41,7 +41,12 @@ async function api(url, method = 'GET', body) {
     Auth.logout();
     location.href = '/login.html';
   }
-  if (!res.ok) throw new Error(data.error || 'Алдаа гарлаа.');
+  if (!res.ok) {
+    const err = new Error(data.error || 'Алдаа гарлаа.');
+    err.status = res.status; // HTTP төлөв (400, 409 ...)
+    err.data = data;         // серверийн бүх хариу (жишээ нь алдаатай талбар: data.field)
+    throw err;
+  }
   return data;
 }
 
@@ -51,9 +56,31 @@ function showMessage(el, text, type = 'error') {
   el.className = 'message ' + type;
 }
 
-// Зөвхөн нэвтэрсэн хэрэглэгч орох хуудсанд дуудна
+// Зөвхөн нэвтэрсэн хэрэглэгч орох хуудсанд дуудна.
+// Нэвтэрсний дараа яг энэ хуудас руу буцаахын тулд ?next= дамжуулна.
 function requireLogin() {
-  if (!Auth.isLoggedIn()) location.href = '/login.html';
+  if (!Auth.isLoggedIn()) {
+    location.href = '/login.html?next=' + encodeURIComponent(location.pathname + location.search);
+  }
+}
+
+// Нэвтрэх/бүртгүүлсний дараа очих хаяг. Зөвхөн ЭНЭ сайтын хаягийг зөвшөөрнө
+// ("//evil.com" гэх мэт гадны сайт руу шилжүүлэхээс хамгаална — open redirect).
+function nextUrl() {
+  const next = new URLSearchParams(location.search).get('next') || '';
+  return next.startsWith('/') && !next.startsWith('//') && !next.startsWith('/\\') ? next : '/';
+}
+
+// ----- Оролтын шалгалт (сервер дээрхтэй ижил дүрэм, NFR-28) -----
+function isValidEmail(value) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+function isValidPhone(value) {
+  return /^[0-9+\-\s]{6,20}$/.test(value);
+}
+// Нууц үг: 8+ тэмдэгт, дор хаяж нэг үсэг, нэг тоо (NFR-19)
+function isStrongPassword(value) {
+  return value.length >= 8 && /[A-Za-zА-Яа-яӨөҮүЁё]/.test(value) && /[0-9]/.test(value);
 }
 
 // Зурагтай маягт (multipart/form-data) илгээх. FormData объект дамжуулна.

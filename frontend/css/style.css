@@ -173,3 +173,25 @@ table.records tr.old td { color: var(--muted); }
 @media (min-width: 700px) {
   .pet-head { grid-template-columns: 280px 1fr; }
 }
+
+/* ===== Бүртгүүлэх маягт (UC-04.1) ===== */
+/* Талбарын доорх алдааны мэдэгдэл */
+.field-error { color: var(--error); font-size: .85rem; margin-top: 4px; }
+.field-error:empty { display: none; }
+input.invalid { border-color: var(--error); background: #fffafa; }
+
+/* Нууц үг + 👁 товч */
+.password-wrap { position: relative; }
+.password-wrap input { padding-right: 44px; }
+.toggle-password {
+  position: absolute; right: 4px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; cursor: pointer; font-size: 1.1rem; padding: 6px 8px;
+}
+
+/* Нууц үгийн шаардлага: хангасан нь ✓ ногоон */
+.pw-rules { list-style: none; padding: 0; margin: 6px 0 0; font-size: .85rem; color: var(--muted); }
+.pw-rules li::before { content: "○ "; }
+.pw-rules li.ok { color: var(--success); }
+.pw-rules li.ok::before { content: "✓ "; }
+
+.btn:disabled { opacity: .6; cursor: wait; }

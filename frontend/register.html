@@ -11,21 +11,65 @@
   <main class="container">
     <div class="card form-page">
       <h2>Бүртгүүлэх</h2>
+      <!-- novalidate: хөтчийн өөрийн англи мэдэгдлийн оронд JS-ээр монгол мэдэгдэл харуулна -->
       <form id="register-form" novalidate>
-        <div class="form-group"><label for="name">Нэр *</label><input id="name" required maxlength="100"></div>
-        <div class="form-group"><label for="email">Имэйл *</label><input id="email" type="email" required></div>
-        <div class="form-group"><label for="phone">Утас</label><input id="phone" type="tel"><div class="hint">Зар нийтлэхэд холбоо барих дугаар болно.</div></div>
-        <div class="form-group"><label for="password">Нууц үг *</label><input id="password" type="password" required minlength="8"><div class="hint">8-аас дээш тэмдэгт, үсэг болон тоо агуулсан.</div></div>
-        <div class="form-group checkbox"><input id="consent" type="checkbox"><label for="consent">Хувийн мэдээллээ зөвхөн энэ системийн үйлчилгээнд ашиглахыг зөвшөөрч байна. *</label></div>
-        <button class="btn" type="submit">Бүртгүүлэх</button>
+        <div class="form-group">
+          <label for="name">Нэр *</label>
+          <input id="name" name="name" required maxlength="100" autocomplete="name">
+          <div class="field-error" id="name-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="email">Имэйл *</label>
+          <input id="email" name="email" type="email" required maxlength="255" autocomplete="email">
+          <div class="field-error" id="email-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="phone">Утас</label>
+          <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="99112233">
+          <div class="hint">Заавал биш. Зар нийтлэхэд холбоо барих дугаар болно.</div>
+          <div class="field-error" id="phone-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="password">Нууц үг *</label>
+          <div class="password-wrap">
+            <input id="password" name="password" type="password" required minlength="8" maxlength="72" autocomplete="new-password">
+            <button type="button" class="toggle-password" data-target="password" aria-label="Нууц үг харуулах">👁</button>
+          </div>
+          <!-- Нууц үгийн шаардлага: бичих явцад ✓ болж ногоорно -->
+          <ul class="pw-rules" id="pw-rules">
+            <li data-rule="length">8-аас дээш тэмдэгт</li>
+            <li data-rule="letter">Дор хаяж нэг үсэг</li>
+            <li data-rule="digit">Дор хаяж нэг тоо</li>
+          </ul>
+          <div class="field-error" id="password-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="password2">Нууц үг давтах *</label>
+          <div class="password-wrap">
+            <input id="password2" name="password2" type="password" required maxlength="72" autocomplete="new-password">
+            <button type="button" class="toggle-password" data-target="password2" aria-label="Нууц үг харуулах">👁</button>
+          </div>
+          <div class="field-error" id="password2-error"></div>
+        </div>
+        <div class="form-group">
+          <div class="checkbox">
+            <input id="consent" name="consent" type="checkbox">
+            <label for="consent" style="font-weight:normal">
+              <a href="/privacy.html" target="_blank">Хувийн мэдээллийн бодлого</a>-той танилцаж,
+              мэдээллээ зөвхөн энэ системийн үйлчилгээнд ашиглахыг зөвшөөрч байна. *
+            </label>
+          </div>
+          <div class="field-error" id="consent-error"></div>
+        </div>
+        <button class="btn" type="submit" id="submit-btn">Бүртгүүлэх</button>
         <div id="msg" class="message"></div>
       </form>
-      <p>Бүртгэлтэй юу? <a href="/login.html">Нэвтрэх</a></p>
+      <p>Бүртгэлтэй юу? <a href="/login.html" id="login-link">Нэвтрэх</a></p>
     </div>
   </main>
   <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
-  <script src=/js/register.js></script>
+  <script src="/js/register.js"></script>
 </body>
 </html>
