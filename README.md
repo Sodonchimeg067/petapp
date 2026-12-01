@@ -51,7 +51,21 @@ npm start
 - Админ: `admin@petapp.mn` / `Admin12345`
 - Хэрэглэгч: `user@petapp.mn` / `User12345`
 
-Нууц үг сэргээх имэйл жинхэнээр илгээгдэхгүй, сервер ажиллаж буй терминал дээр холбоос нь хэвлэгдэнэ.
+### Имэйл илгээх (нууц үг сэргээх, вакцины сануулга)
+`.env`-д SMTP тохируулаагүй бол имэйл илгээгдэхгүй, сервер ажиллаж буй терминал дээр хэвлэгдэнэ (туршилтад хангалттай).
+Жинхэнэ имэйл илгээхийн тулд `backend/.env`-д нэмнэ. Gmail-ийн жишээ:
+
+```
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=tanii.hayag@gmail.com
+SMTP_PASS=xxxxxxxxxxxxxxxx
+MAIL_FROM="PetApp <tanii.hayag@gmail.com>"
+```
+- `SMTP_PASS` нь Gmail-ийн энгийн нууц үг **биш**, "App password" байна: Google бүртгэлд 2 шатлалт баталгаажуулалтыг асаагаад https://myaccount.google.com/apppasswords хаягаар 16 тэмдэгттэй нууц үг үүсгэнэ.
+- `APP_URL` нь имэйл дэх холбоосын хаяг тул сайтаа нийтэлбэл жинхэнэ хаягаар солино.
+- Сервер асахад терминалд `Имэйл: SMTP холболт амжилттай` эсвэл алдааны шалтгаан харагдана.
+- Нууц үгийг имэйлээр ирсэн **6 оронтой баталгаажуулах кодоор** сэргээнэ (имэйл → код → шинэ нууц үг). Код 10 минут, нэг удаа хүчинтэй; 5 удаа буруу оруулбал хүчингүй болно. Шинэ код авахад хуучин нь хүчингүй болж, нэг имэйл рүү 1 минутад нэгээс олон илгээхгүй. Кодыг өгөгдлийн санд HMAC хэшээр хадгална.
 
 ## Хэрэгжүүлсэн хэсэг
 - [x] 0-р шат — UC-04: бүртгүүлэх (зөвшөөрөлтэй, талбар бүрийн шалгалт, нууц үг давтах, нууцлалын бодлого), нэвтрэх, 5 удаа алдвал түгжих, нууц үг сэргээх, профайл засах, нууц үг солих, зөвшөөрөл цуцлах, бүртгэл устгах, гарах
@@ -66,8 +80,9 @@ npm start
 |---|---|---|---|
 | POST | /api/auth/register | Бүртгүүлэх | FR-12 |
 | POST | /api/auth/login | Нэвтрэх | FR-13 |
-| POST | /api/auth/forgot-password | Сэргээх холбоос авах | FR-14 |
-| POST | /api/auth/reset-password | Шинэ нууц үг | FR-14 |
+| POST | /api/auth/forgot-password | 6 оронтой код имэйлээр авах | FR-14 |
+| POST | /api/auth/verify-reset-code | Код зөв эсэхийг шалгах | FR-14 |
+| POST | /api/auth/reset-password | Код + шинэ нууц үг | FR-14 |
 | GET | /api/users/me | Өөрийн мэдээлэл | FR-15 |
 | PUT | /api/users/me | Нэр, утас засах | FR-16 |
 | PUT | /api/users/me/password | Нууц үг солих | FR-17 |
@@ -170,7 +185,7 @@ npm start
 
 ## Баримт бичигтэй зөрүү (баримтаа шинэчлэх)
 - Frontend: Next.js биш, энгийн HTML/CSS/JavaScript (1.4.1, 1.4.5, 3.1.2 хэсгүүдийг засна).
-- Схемд нэмсэн: `users.phone`, `users.created_at`, `listings.lat/lng`, `password_resets` хүснэгт.
+- Схемд нэмсэн: `users.phone`, `users.created_at`, `listings.lat/lng`, `password_resets` хүснэгт (баталгаажуулах кодын хэш, оролдлогын тоо).
 - 3-р шатанд нэмсэн: `reviews.updated_at`.
 - 2-р шатанд нэмсэн: `pets.color`, `pets.notes`, `pets.card_token`, `pets.created_at`, `reminders.read_at`, `current_health_records` view.
 - Push notification-ыг систем доторх мэдэгдэл + имэйлээр орлуулсан.

@@ -306,3 +306,12 @@ a.stat:hover { border-color: var(--primary); }
   .price-form { grid-template-columns: 2fr 1fr 2fr auto auto; align-items: center; }
   #rule-form.price-form { grid-template-columns: 1fr 2fr 1fr auto auto; }
 }
+
+/* ===== Нууц үг сэргээх: алхмын заагч, кодын талбар ===== */
+.steps { display: flex; gap: 6px; list-style: none; padding: 0; margin: 0 0 16px; counter-reset: step; font-size: .85rem; }
+.steps li { flex: 1; text-align: center; color: var(--muted); padding-top: 6px; border-top: 3px solid var(--border); counter-increment: step; }
+.steps li::before { content: counter(step) ". "; }
+.steps li.active { color: var(--primary-dark); border-top-color: var(--primary); font-weight: 600; }
+.steps li.done { color: var(--success); border-top-color: var(--success); }
+.steps li.done::before { content: "✓ "; }
+.code-input { font-size: 1.8rem; letter-spacing: .5em; text-align: center; font-family: "Courier New", monospace; font-weight: 700; padding: 10px 0 10px .5em; }

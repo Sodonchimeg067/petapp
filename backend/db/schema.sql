@@ -27,13 +27,17 @@ CREATE TABLE users (
   created_at      TIMESTAMP    NOT NULL DEFAULT NOW()      -- НЭМЭЛТ
 );
 
--- НЭМЭЛТ: нууц үг сэргээх токен (FR-14, UC-04.2)
+-- НЭМЭЛТ: нууц үг сэргээх 6 оронтой баталгаажуулах код (FR-14, UC-04.2)
+-- Кодыг өөрийг нь биш, HMAC хэшийг нь хадгална. attempts — буруу оролдлогын тоо
+-- (5 хүрвэл код хүчингүй болно — 6 оронтой кодыг таах боломжгүй болгоно).
 CREATE TABLE password_resets (
   id          SERIAL PRIMARY KEY,
   user_id     INT          NOT NULL REFERENCES users (id) ON DELETE CASCADE,
-  token_hash  VARCHAR(255) NOT NULL,
+  code_hash   VARCHAR(255) NOT NULL,
   expires_at  TIMESTAMP    NOT NULL,
-  used        BOOLEAN      NOT NULL DEFAULT FALSE
+  attempts    INT          NOT NULL DEFAULT 0,
+  used        BOOLEAN      NOT NULL DEFAULT FALSE,
+  created_at  TIMESTAMP    NOT NULL DEFAULT NOW()
 );
 CREATE INDEX idx_resets_user ON password_resets (user_id);
 

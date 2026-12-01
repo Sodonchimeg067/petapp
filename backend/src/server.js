@@ -88,4 +88,6 @@ app.listen(PORT, () => {
   console.log(`Сервер ажиллаж байна: http://localhost:${PORT}`);
   // UC-05.4: Вакцин/туулгын сануулгыг тогтмол шалгаж илгээх ажлыг эхлүүлнэ
   require('./jobs/reminders').startReminderJob();
+  // SMTP тохиргоо зөв эсэхийг шалгаж консолд мэдэгдэнэ
+  require('./utils/mailer').verifyMailer();
 });
