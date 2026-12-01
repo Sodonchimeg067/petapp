@@ -188,3 +188,44 @@ test('бусдын үнийг өөрчлөх боломжгүй', async () => {
   assert.equal((await req('PUT', '/api/org/prices/1', { service_name: 'X', price: 1 }, org)).status, 404);
   assert.equal((await req('DELETE', '/api/org/prices/1', undefined, org)).status, 404);
 });
+
+test('давхардал: бүртгэлийн нэр/утас эзэнгүй газартай таарвал санал болгоно', async () => {
+  // Seed-д "Цэвэрхэн Сарвуу гоо сайхан" салон (утас 70110005) эзэнгүй байгаа
+  // ("Хотхон"-ыг өмнөх тест эзэмшүүлсэн тул ашиглахгүй)
+  const byName = await req('POST', '/api/auth/register', {
+    name: 'Цэвэрхэн салон ХХК', email: 'match1@test.mn', phone: '99112200', contact_name: 'Бат',
+    org_category: 'clinic', password: 'Org12345', consent: true, account_type: 'org',
+  });
+  const m1 = (await req('GET', '/api/org/match', undefined, byName.body.token)).body;
+  assert.ok(m1.some((p) => p.name.startsWith('Цэвэрхэн')), 'нэрийн онцлог үгээр олдох ёстой');
+  assert.ok(!m1.some((p) => p.name.startsWith('Хотхон')), 'эзэнтэй болсон газар санал болгогдохгүй');
+
+  const byPhone = await req('POST', '/api/auth/register', {
+    name: 'Огт өөр нэр', email: 'match2@test.mn', phone: '7011-0005', contact_name: 'Бат',
+    org_category: 'clinic', password: 'Org12345', consent: true, account_type: 'org',
+  });
+  const m2 = (await req('GET', '/api/org/match', undefined, byPhone.body.token)).body;
+  assert.equal(m2[0].phone_match, true, 'утсаар олдох ёстой');
+
+  // "Мал эмнэлэг" гэх мэт ерөнхий үгээр л таарвал санал болгохгүй
+  const generic = await req('POST', '/api/auth/register', {
+    name: 'Мал эмнэлэг ХХК', email: 'match3@test.mn', phone: '99001100', contact_name: 'Бат',
+    org_category: 'clinic', password: 'Org12345', consent: true, account_type: 'org',
+  });
+  assert.deepEqual((await req('GET', '/api/org/match', undefined, generic.body.token)).body, []);
+});
+
+test('шинэ газар: тохиргооны үнүүд хамт хадгалагдана, буруу бол юу ч хадгалахгүй', async () => {
+  const org = await registerOrg('prices@test.mn');
+  const bad = await sendForm('POST', '/api/org/provider', providerForm({ prices: JSON.stringify([{ service_name: 'Үзлэг', price: -1 }]) }), org);
+  assert.equal(bad.status, 400);
+  assert.equal((await req('GET', '/api/org/me', undefined, org)).body.provider, null, 'алдаатай бол газар үүсэхгүй');
+
+  const ok = await sendForm('POST', '/api/org/provider', providerForm({
+    prices: JSON.stringify([{ service_name: 'Үзлэг', price: 15000 }, { service_name: 'Галзуугийн вакцин', price: 20000 }]),
+  }), org);
+  assert.equal(ok.status, 201);
+  const me = (await req('GET', '/api/org/me', undefined, org)).body;
+  assert.equal(me.prices.length, 2);
+  assert.ok(me.prices.every((p) => p.source === 'Байгууллагаас'));
+});

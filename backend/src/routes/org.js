@@ -76,7 +76,54 @@ router.get('/me', async (req, res, next) => {
 });
 
 // ---------------------------------------------------------------
+// GET /api/org/match — "Танай байгууллага аль хэдийн PetApp-д байна уу?"
+// Бүртгэлийн нэр, утастай таарах ЭЗЭНГҮЙ (админы оруулсан) газрыг олно.
+//   - Утас таарвал хамгийн итгэлтэй
+//   - Нэрийн онцлог үг (мал, эмнэлэг, ХХК гэх мэт ерөнхий үгийг алгасна) таарвал
+// Газрын тоо цөөн (хэдэн зуу) тул энгийн байдлаар JS-ээр харьцуулна.
+// ---------------------------------------------------------------
+const GENERIC_WORDS = new Set([
+  'мал', 'эмнэлэг', 'эмнэлгийн', 'клиник', 'салон', 'дэлгүүр', 'өдөр', 'өнжүүлэх', 'төв',
+  'ххк', 'хк', 'ххн', 'нөхөрлөл', 'гоо', 'сайхан', 'тэжээвэр', 'амьтны', 'амьтан', 'зочид', 'буудал', 'pet', 'llc',
+]);
+// Нэрийг жижиг үсэг болгоод онцлог үгсийг ялгана ("Сарвуу мал эмнэлэг ХХК" → ["сарвуу"])
+function distinctWords(name) {
+  return String(name || '').toLowerCase().split(/[^0-9a-zа-яөүё]+/i)
+    .filter((w) => w.length >= 3 && !GENERIC_WORDS.has(w));
+}
+const digitsOnly = (s) => String(s || '').replace(/\D/g, '');
+
+router.get('/match', async (req, res, next) => {
+  try {
+    const u = (await pool.query('SELECT name, phone, org_category FROM users WHERE id = $1', [req.user.id])).rows[0];
+    const myWords = distinctWords(u.name);
+    const myPhone = digitsOnly(u.phone);
+
+    const r = await pool.query(
+      `SELECT id, name, address, phone, category FROM service_providers
+       WHERE status = 'approved' AND owner_id IS NULL`
+    );
+    const matches = r.rows
+      .map((p) => {
+        const phoneMatch = myPhone.length >= 6 && digitsOnly(p.phone) === myPhone;
+        const words = distinctWords(p.name).filter((w) => myWords.includes(w));
+        const score = (phoneMatch ? 10 : 0) + words.length * 3 + (p.category === u.org_category ? 1 : 0);
+        return { ...p, score, phone_match: phoneMatch };
+      })
+      // Утас эсвэл дор хаяж нэг онцлог үг таарсан нь л
+      .filter((p) => p.phone_match || p.score >= 3)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 3)
+      .map(({ score, ...p }) => p);
+    res.json(matches);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// ---------------------------------------------------------------
 // POST /api/org/provider — Шинэ газар бүртгэх (multipart: талбарууд + photo)
+//   prices — тохиргооны үеийн үнүүд, JSON текст: [{service_name, price}, ...]
 // ---------------------------------------------------------------
 router.post('/provider', upload.single('photo'), async (req, res, next) => {
   try {
@@ -88,17 +135,54 @@ router.post('/provider', upload.single('photo'), async (req, res, next) => {
 
     const { data, error } = readProviderForm(req.body, { org: true });
     if (error) return res.status(400).json({ error });
+
+    // Тохиргооны "Үйлчилгээ, үнэ" алхмын үнүүд (multipart тул JSON текстээр ирнэ).
+    // Бүгдийг эхлээд шалгана — нэг нь буруу бол юу ч хадгалахгүй.
+    let prices = [];
+    try {
+      prices = req.body.prices ? JSON.parse(req.body.prices) : [];
+    } catch (e) {
+      return res.status(400).json({ error: 'Үнийн жагсаалт буруу хэлбэртэй байна.' });
+    }
+    if (!Array.isArray(prices) || prices.length > 50) return res.status(400).json({ error: 'Үнийн жагсаалт буруу байна.' });
+    const priceRows = [];
+    for (const item of prices) {
+      const pr = readPrice(item);
+      if (pr.error) return res.status(400).json({ error: `"${String(item.service_name || '').slice(0, 40)}": ${pr.error}` });
+      priceRows.push(pr.data);
+    }
+
     const photo = await saveImage(req.file);
 
-    const r = await pool.query(
-      `INSERT INTO service_providers
-         (name, category, address, phone, work_hours, description, lat, lng,
-          registration_no, license_no, photo, owner_id, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending') RETURNING id`,
-      [data.name, data.category, data.address, data.phone, data.work_hours, data.description,
-       data.lat, data.lng, data.registration_no, data.license_no, photo, req.user.id]
-    );
-    res.status(201).json({ id: r.rows[0].id, message: 'Бүртгэл илгээгдлээ. Админ шалгаж баталгаажуулсны дараа нийтэд харагдана.' });
+    // Газар ба үнийг нэг transaction-д хадгална
+    const client = await pool.connect();
+    let id;
+    try {
+      await client.query('BEGIN');
+      const r = await client.query(
+        `INSERT INTO service_providers
+           (name, category, address, phone, work_hours, description, lat, lng,
+            registration_no, license_no, photo, owner_id, status)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,'pending') RETURNING id`,
+        [data.name, data.category, data.address, data.phone, data.work_hours, data.description,
+         data.lat, data.lng, data.registration_no, data.license_no, photo, req.user.id]
+      );
+      id = r.rows[0].id;
+      for (const p of priceRows) {
+        await client.query(
+          'INSERT INTO price_items (provider_id, service_name, price, source) VALUES ($1,$2,$3,$4)',
+          [id, p.service_name, p.price, p.source]
+        );
+      }
+      await client.query('COMMIT');
+    } catch (e) {
+      await client.query('ROLLBACK');
+      deleteImage(photo);
+      throw e;
+    } finally {
+      client.release();
+    }
+    res.status(201).json({ id, message: 'Бүртгэл илгээгдлээ. Админ шалгаж баталгаажуулсны дараа нийтэд харагдана.' });
   } catch (err) {
     // Нэг хэрэглэгч зэрэг хоёр хүсэлт илгээвэл UNIQUE (owner_id) барина
     if (err.code === '23505') return res.status(409).json({ error: 'Та аль хэдийн байгууллага бүртгэсэн байна.' });

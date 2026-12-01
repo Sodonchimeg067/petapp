@@ -569,3 +569,19 @@ a.notice-link.unread::before { margin-top: 8px; }
 .category-pick label { display: flex !important; align-items: center; gap: 8px; margin: 0 !important; padding: 9px 10px; border: 1px solid var(--border); border-radius: 10px; cursor: pointer; font-weight: normal !important; }
 .category-pick label:has(input:checked) { border-color: var(--primary); background: var(--primary-50); font-weight: 600 !important; }
 .category-pick.invalid { outline: 2px solid var(--error); outline-offset: 2px; border-radius: 12px; }
+
+/* ===== Байгууллагын тохиргоо (org.html) ===== */
+/* Бүртгэлээс ирсэн үндсэн мэдээллийн хураангуй */
+.summary-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.summary-name { font-size: 1.2rem; font-weight: 700; }
+/* Дугаартай хэсгийн гарчиг */
+.section-step { display: flex; align-items: center; gap: 10px; margin-top: 0; }
+.section-step span { width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-size: .9rem; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 auto; }
+/* Санал болгох үйлчилгээний товчнууд */
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 12px; align-items: center; }
+.chip { border: 1px dashed var(--primary); background: var(--primary-50); color: var(--primary-dark); border-radius: 99px; padding: 5px 12px; font-size: .88rem; cursor: pointer; font-family: inherit; }
+.chip:hover { background: var(--primary-100); }
+/* Тохиргооны үеийн үнийн мөр */
+.draft-row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
+/* Сонгосон газар (эзэмших хүсэлт) */
+.selected-place { padding: 12px 14px; border-radius: 12px; background: var(--primary-50); border: 1px solid var(--primary-100); margin-bottom: 10px; }
