@@ -8,7 +8,7 @@
 -- Дахин ажиллуулахад алдаа гарахгүйн тулд хуучин хүснэгтүүдийг устгана.
 DROP VIEW IF EXISTS current_health_records;
 -- schema_migrations, provider_claims нь db/migrations/-аар үүсдэг.
-DROP TABLE IF EXISTS schema_migrations, provider_claims, audit_logs, articles, reports, reviews, price_items,
+DROP TABLE IF EXISTS schema_migrations, article_comments, expert_requests, provider_claims, audit_logs, articles, reports, reviews, price_items,
   service_providers, listing_replies, listings, reminders, health_records,
   vaccine_rules, pets, password_resets, users CASCADE;
 

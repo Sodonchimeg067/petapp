@@ -21,6 +21,7 @@
       <a class="tab" href="#users">👥 Хэрэглэгч</a>
       <a class="tab" href="#providers">🏥 Газар, үнэ</a>
       <a class="tab" href="#articles">📚 Нийтлэл</a>
+      <a class="tab" href="#experts">🩺 Мэргэжилтэн <span class="badge-count hidden" id="experts-badge"></span></a>
       <a class="tab" href="#rules">💉 Вакцины дүрэм</a>
       <a class="tab" href="#audit">📜 Түүх</a>
     </nav>
@@ -162,6 +163,17 @@
           <div id="article-msg" class="message"></div>
         </form>
       </div>
+    </section>
+
+    <!-- ===== Мэргэжилтэн (малын эмч): хүсэлт, одоогийн мэргэжилтнүүд ===== -->
+    <section id="sec-experts" class="admin-section hidden">
+      <div class="tabs" id="expert-filter">
+        <button class="tab active" data-view="pending">Хүлээгдэж буй</button>
+        <button class="tab" data-view="experts">Мэргэжилтнүүд</button>
+        <button class="tab" data-view="decided">Шийдвэрлэсэн</button>
+      </div>
+      <p class="meta">Үнэмлэх/дипломын зураг, дугаарыг шалгана. Эмнэлэг нь "манай ажилтан" гэж баталсан бол ✔ тэмдэг харагдана. Зураг зөвхөн админд харагдана.</p>
+      <div id="expert-list"></div>
     </section>
 
     <!-- ===== 6. Вакцин, туулгын дүрэм ===== -->

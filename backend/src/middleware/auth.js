@@ -43,4 +43,16 @@ function requireAdmin(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, requireAdmin };
+// 3) Заасан эрхүүдийн аль нэгтэй хэрэглэгчийг л нэвтрүүлнэ. requireAuth-ийн дараа.
+//    Жишээ: router.post('/', requireAuth, requireRole('expert', 'admin'), ...)
+//    Товч нуух нь хангалтгүй — эрхийг заавал сервер дээр шалгана.
+function requireRole(...roles) {
+  return (req, res, next) => {
+    if (!req.user || !roles.includes(req.user.role)) {
+      return res.status(403).json({ error: 'Энэ үйлдлийг хийх эрхгүй байна.' });
+    }
+    next();
+  };
+}
+
+module.exports = { requireAuth, requireAdmin, requireRole };

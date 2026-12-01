@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Миний нийтлэл — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container">
+    <div class="page-head">
+      <h2>✍ Миний нийтлэл</h2>
+      <button type="button" class="btn" id="new-btn">+ Шинэ нийтлэл</button>
+    </div>
+    <div id="msg" class="message"></div>
+    <p class="meta" id="trust-note"></p>
+
+    <div class="table-wrap card" style="padding:0"><table class="records admin-table" id="list"></table></div>
+
+    <!-- Бичих / засах маягт -->
+    <div class="card hidden" id="editor">
+      <h3 style="margin-top:0" id="editor-title">Шинэ нийтлэл</h3>
+      <form id="form" novalidate>
+        <div class="form-group"><label for="title">Гарчиг *</label><input id="title" maxlength="200"></div>
+        <div class="form-group"><label for="topic">Сэдэв *</label><select id="topic"></select></div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="content">Агуулга * <span class="meta" id="char-count"></span></label>
+            <textarea id="content" rows="18" maxlength="20000" placeholder="Хамгийн багадаа 100 тэмдэгт."></textarea>
+            <div class="hint"><code>## Гарчиг</code> — дэд гарчиг · <code>- зүйл</code> — жагсаалт · хоосон мөр — шинэ догол мөр</div>
+          </div>
+          <div class="form-group">
+            <label>Урьдчилан харах</label>
+            <div class="article-preview article-content" id="preview"></div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="photo">Нүүр зураг</label>
+          <div id="photo-current" class="hidden">
+            <img id="photo-img" alt="" style="max-width:200px;border-radius:8px;display:block;margin-bottom:6px">
+            <label class="checkbox" style="font-weight:normal"><input type="checkbox" id="remove-photo"> Зургийг авах</label>
+          </div>
+          <input id="photo" type="file" accept="image/jpeg,image/png,image/webp">
+        </div>
+        <p class="hint meta">Эрүүл мэндийн зөвлөгөөнд эмчид үзүүлэх шаардлагатай тохиолдлыг дурдаж, эх сурвалжтай, нотолгоонд тулгуурласан мэдээлэл бичихийг зөвлөж байна.</p>
+        <div class="actions">
+          <button class="btn" type="submit" id="submit-btn">Илгээх</button>
+          <button class="btn btn-outline" type="button" id="cancel-btn">Болих</button>
+          <button class="btn btn-danger hidden" type="button" id="delete-btn">Устгах</button>
+        </div>
+        <div id="form-msg" class="message"></div>
+      </form>
+    </div>
+  </main>
+  <footer></footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/my-articles.js"></script>
+</body>
+</html>

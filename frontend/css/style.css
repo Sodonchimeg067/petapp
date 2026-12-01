@@ -585,3 +585,13 @@ a.notice-link.unread::before { margin-top: 8px; }
 .draft-row { display: grid; grid-template-columns: 2fr 1fr auto; gap: 8px; margin-bottom: 8px; align-items: center; }
 /* Сонгосон газар (эзэмших хүсэлт) */
 .selected-place { padding: 12px 14px; border-radius: 12px; background: var(--primary-50); border: 1px solid var(--primary-100); margin-bottom: 10px; }
+
+/* ===== Мэргэжилтэн (малын эмч) ===== */
+.badge-expert { display: inline-flex; align-items: center; font-size: .75rem; font-weight: 700; color: #1f7a4d; background: #e6f5ec; padding: 2px 8px; border-radius: 99px; white-space: nowrap; vertical-align: middle; }
+.author-line { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.article-author { margin: 6px 0 2px; }
+.reply.from-author { background: #f3faf6; border-radius: 10px; padding: 10px 12px; border-top: none; margin: 6px 0; }
+
+.expert-req { display: grid; grid-template-columns: 1fr; gap: 14px; }
+.doc-thumb { width: 100%; max-width: 260px; border-radius: 10px; border: 1px solid var(--border); background: #f5f3ef; min-height: 120px; cursor: zoom-in; object-fit: contain; }
+@media (min-width: 700px) { .expert-req { grid-template-columns: 260px 1fr; } }

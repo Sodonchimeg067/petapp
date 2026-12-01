@@ -145,6 +145,7 @@ async function main() {
   console.log('  Админ:      admin@petapp.mn / Admin12345');
   console.log('  Хэрэглэгч:  user@petapp.mn  / User12345');
   console.log('  Хэрэглэгч:  bold@petapp.mn  / User12345');
+  console.log('  Малын эмч:  expert@petapp.mn / User12345');
   await pool.end();
 }
 

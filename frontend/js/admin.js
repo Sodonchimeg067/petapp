@@ -60,6 +60,7 @@ Admin.register('dashboard', async () => {
   const s = await api('/api/admin/stats');
   setReportBadge(s.open_reports);
   setBadge('orgs-badge', s.pending_orgs);
+  setBadge('experts-badge', s.pending_experts);
   // [тоо, нэр, дарахад очих хэсэг, анхааруулах эсэх]
   const tiles = [
     [s.open_reports, 'Нээлттэй мэдээлэл', '#reports', s.open_reports > 0],
@@ -74,6 +75,9 @@ Admin.register('dashboard', async () => {
     [s.providers, 'Үйлчилгээний газар', '#providers'],
     [s.reviews, 'Сэтгэгдэл', null],
     [s.articles, 'Нийтлэл', '#articles'],
+    [s.pending_articles, 'Шалгах нийтлэл', '#articles', s.pending_articles > 0],
+    [s.pending_experts, 'Мэргэжилтний хүсэлт', '#experts', s.pending_experts > 0],
+    [s.experts, 'Баталгаажсан малын эмч', '#experts'],
     [s.failed_emails, 'Илгээгдээгүй сануулга имэйл', null, s.failed_emails > 0],
   ];
   document.getElementById('stats').innerHTML = tiles.map(([n, label, href, warn]) => {
@@ -203,7 +207,7 @@ async function loadUsers() {
     <tbody>
       ${data.items.map((u) => `
         <tr class="${u.is_active ? '' : 'old'}">
-          <td>${escapeHtml(u.name)} ${u.role === 'admin' ? '<span class="tag tag-status">админ</span>' : ''}</td>
+          <td>${escapeHtml(u.name)} ${{ admin: '<span class="tag tag-status">админ</span>', expert: '<span class="badge-expert">малын эмч</span>', org: '<span class="tag tag-status">байгууллага</span>' }[u.role] || ''}</td>
           <td>${escapeHtml(u.email)}<div class="meta">${escapeHtml(u.phone || '')}</div></td>
           <td>${formatDate(u.created_at)}</td>
           <td>${u.listing_count}</td>
@@ -275,6 +279,11 @@ const AUDIT_LABELS = {
   'rule.create': ['Вакцины дүрэм нэмсэн'],
   'rule.update': ['Вакцины дүрэм засварласан'],
   'rule.delete': ['Вакцины дүрэм устгасан'],
+  'expert.approve': ['Мэргэжилтэн баталгаажуулсан'],
+  'expert.reject': ['Мэргэжилтний хүсэлт татгалзсан'],
+  'expert.revoke': ['Мэргэжилтний эрх цуцалсан'],
+  'article.approve': ['Мэргэжилтний нийтлэл нийтэлсэн', (id) => `/article.html?id=${id}`],
+  'article.reject': ['Мэргэжилтний нийтлэлийг буцаасан'],
 };
 let auditPage = 1;
 
@@ -374,6 +383,115 @@ document.getElementById('org-list').addEventListener('click', async (e) => {
     const data = await api(url, 'PATCH', { action: act, reason: reason.trim() });
     showMessage(msg, data.message, 'success');
     await loadOrgs();
+  } catch (err) {
+    showMessage(msg, err.message);
+  }
+});
+
+// =====================================================================
+// Мэргэжилтэн (малын эмч)
+// =====================================================================
+let expertView = 'pending';
+
+// Бичиг баримтын зураг: <img> таг Authorization толгой илгээж чаддаггүй тул
+// fetch-ээр токентой татаж, blob холбоос болгоно (CSP: img-src blob: зөвшөөрсөн)
+async function loadDocument(img) {
+  const res = await fetch(`/api/admin/expert-requests/${img.dataset.doc}/document`, {
+    headers: { Authorization: 'Bearer ' + Auth.getToken() },
+  });
+  if (res.ok) img.src = URL.createObjectURL(await res.blob());
+  else img.alt = 'Зураг ачаалж чадсангүй';
+}
+
+async function loadExperts() {
+  const box = document.getElementById('expert-list');
+  if (expertView === 'experts') {
+    const items = await api('/api/admin/experts');
+    box.innerHTML = items.length
+      ? `<div class="table-wrap card" style="padding:0"><table class="records admin-table">
+          <thead><tr><th>Нэр</th><th>Эмнэлэг</th><th>Баталгаажсан</th><th>Нийтлэл</th><th></th></tr></thead>
+          <tbody>${items.map((x) => `
+            <tr>
+              <td>${escapeHtml(x.name)}<div class="meta">${escapeHtml(x.email)}</div></td>
+              <td>${escapeHtml(x.expert_clinic || '—')}</td>
+              <td>${formatDate(x.expert_verified_at)}</td>
+              <td>${x.article_count}</td>
+              <td><button class="link-btn danger" data-revoke="${x.id}">Эрх цуцлах</button></td>
+            </tr>`).join('')}</tbody></table></div>`
+      : '<p class="empty">Мэргэжилтэн алга.</p>';
+    return;
+  }
+
+  const status = expertView === 'decided' ? 'approved' : 'pending';
+  let items = await api('/api/admin/expert-requests?status=' + status);
+  if (expertView === 'decided') items = items.concat(await api('/api/admin/expert-requests?status=rejected'));
+  if (expertView === 'pending') setBadge('experts-badge', items.length);
+
+  box.innerHTML = items.length ? items.map((r) => `
+    <div class="card report">
+      <div class="report-head">
+        <span class="meta">${formatDateTime(r.created_at)}</span>
+        ${r.endorsed_at ? '<span class="tag tag-ok">✔ Эмнэлэг "манай ажилтан" гэж баталсан</span>' : ''}
+        ${r.status !== 'pending' ? `<span class="tag ${r.status === 'approved' ? 'tag-ok' : 'tag-overdue'}">${r.status === 'approved' ? 'Зөвшөөрсөн' : 'Татгалзсан'}</span>` : ''}
+      </div>
+      <div class="expert-req">
+        <img class="doc-thumb" data-doc="${r.id}" alt="Үнэмлэх / диплом">
+        <div>
+          <h3 style="margin:0 0 6px">${escapeHtml(r.user_name)}</h3>
+          <dl class="info check-info">
+            <dt>Үнэмлэх / дипломын дугаар</dt><dd><b>${escapeHtml(r.license_no)}</b></dd>
+            <dt>Ажилладаг эмнэлэг</dt><dd>${r.provider_id
+              ? `<a href="/service.html?id=${r.provider_id}" target="_blank">${escapeHtml(r.provider_name)}</a>${r.provider_verified ? ' <span class="badge-verified">✔</span>' : ''} · ☎ ${escapeHtml(r.provider_phone || '—')}`
+              : escapeHtml(r.clinic_name) + ' <span class="meta">(сайтад бүртгэлгүй)</span>'}</dd>
+            <dt>Холбоо барих</dt><dd>${escapeHtml(r.user_email)}${r.user_phone ? ' · ' + escapeHtml(r.user_phone) : ''}</dd>
+          </dl>
+          ${r.note ? `<div class="quote">${escapeHtml(r.note)}</div>` : ''}
+          ${r.review_note ? `<p class="meta">Шалтгаан: ${escapeHtml(r.review_note)}</p>` : ''}
+          ${r.status === 'pending' ? `
+            <div class="actions">
+              <button class="btn btn-small" data-expert="${r.id}" data-act="approve">✔ Баталгаажуулах</button>
+              <button class="btn btn-danger btn-small" data-expert="${r.id}" data-act="reject">✖ Татгалзах</button>
+            </div>` : ''}
+        </div>
+      </div>
+    </div>`).join('') : `<p class="empty">${expertView === 'pending' ? 'Шийдвэрлэх хүсэлт алга. 👍' : 'Алга.'}</p>`;
+  box.querySelectorAll('img[data-doc]').forEach(loadDocument);
+}
+Admin.register('experts', loadExperts);
+
+document.getElementById('expert-filter').addEventListener('click', (e) => {
+  const tab = e.target.closest('.tab');
+  if (!tab) return;
+  document.querySelectorAll('#expert-filter .tab').forEach((t) => t.classList.toggle('active', t === tab));
+  expertView = tab.dataset.view;
+  loadExperts().catch((err) => showMessage(msg, err.message));
+});
+
+document.getElementById('expert-list').addEventListener('click', async (e) => {
+  const t = e.target;
+  try {
+    if (t.dataset.expert) {
+      let reason = '';
+      if (t.dataset.act === 'reject') {
+        reason = prompt('Татгалзах шалтгаан (хүсэлт гаргагчид имэйлээр очно):');
+        if (!reason || reason.trim().length < 3) return;
+      } else if (!confirm('Энэ хэрэглэгчийг мэргэжилтэн болгох уу? Нийтлэл бичих эрхтэй болно.')) {
+        return;
+      }
+      const data = await api('/api/admin/expert-requests/' + t.dataset.expert, 'PATCH', { action: t.dataset.act, reason: reason.trim() });
+      showMessage(msg, data.message, 'success');
+    } else if (t.dataset.revoke) {
+      const reason = prompt('Эрх цуцлах шалтгаан:');
+      if (!reason || reason.trim().length < 3) return;
+      const data = await api(`/api/admin/experts/${t.dataset.revoke}/revoke`, 'POST', { reason: reason.trim() });
+      showMessage(msg, data.message, 'success');
+    } else if (t.classList.contains('doc-thumb') && t.src) {
+      window.open(t.src, '_blank'); // томоор харах
+      return;
+    } else {
+      return;
+    }
+    await loadExperts();
   } catch (err) {
     showMessage(msg, err.message);
   }

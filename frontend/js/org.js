@@ -66,7 +66,7 @@ async function load() {
   state = await api('/api/org/me');
   const p = state.provider;
   const claim = state.claim;
-  ['setup-steps', 'match', 'claim', 'stats', 'provider-form', 'prices', 'public-link', 'search-instead'].forEach((id) => show(id, false));
+  ['setup-steps', 'match', 'claim', 'stats', 'provider-form', 'prices', 'public-link', 'search-instead', 'staff'].forEach((id) => show(id, false));
   renderStatus(null);
 
   if (!p) {
@@ -95,6 +95,7 @@ async function load() {
     $('public-link').href = '/service.html?id=' + p.id;
     show('public-link', true);
     renderStats();
+    loadStaff();
   }
   openForm(p);
   renderPrices();
@@ -511,3 +512,29 @@ $('price-form').addEventListener('submit', async (e) => {
 });
 
 load().catch((err) => showMessage(msg, err.message));
+
+// ===================================================================
+// Ажилтны "Мэргэжилтэн болох" хүсэлтийг батлах (баталгаажсан мал эмнэлэг)
+// ===================================================================
+async function loadStaff() {
+  const items = await api('/api/org/expert-requests');
+  show('staff', items.length > 0);
+  $('staff-list').innerHTML = items.map((r) => `
+    <div class="notice">
+      <div class="text"><b>${escapeHtml(r.user_name)}</b><div class="meta">Үнэмлэх: ${escapeHtml(r.license_no)} · ${formatDate(r.created_at)}</div></div>
+      ${r.endorsed_at
+        ? '<span class="tag tag-ok">✔ Баталсан</span>'
+        : `<button type="button" class="btn btn-small" data-endorse="${r.id}">Манай ажилтан мөн</button>`}
+    </div>`).join('');
+}
+$('staff-list').addEventListener('click', async (e) => {
+  const id = e.target.dataset.endorse;
+  if (!id) return;
+  try {
+    const data = await api(`/api/org/expert-requests/${id}/endorse`, 'POST');
+    showMessage(msg, data.message, 'success');
+    await loadStaff();
+  } catch (err) {
+    showMessage(msg, err.message);
+  }
+});

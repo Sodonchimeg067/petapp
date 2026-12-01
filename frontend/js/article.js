@@ -41,7 +41,8 @@ async function load() {
   document.getElementById('article').innerHTML = `
     <a class="tag tag-status" href="/articles.html?topic=${encodeURIComponent(a.topic)}">${t.icon} ${escapeHtml(t.label)}</a>
     <h1>${escapeHtml(a.title)}</h1>
-    <div class="meta">${formatDate(a.published_at)} · ${a.read_minutes} мин унших</div>
+    <div class="article-author">${authorLine(a.author)}</div>
+    <div class="meta">${formatDate(a.published_at)} · ${a.read_minutes} мин унших${a.updated_at ? ' · зассан' : ''}</div>
     ${a.photo ? `<img class="detail-photo" src="${escapeHtml(a.photo)}" alt="" style="margin-top:16px">` : ''}
     <div class="article-content">${renderArticle(a.content)}</div>
     ${cta ? `<p class="no-print"><a class="btn" href="${cta.href}">${cta.text}</a></p>` : ''}
@@ -62,6 +63,9 @@ async function load() {
   });
   document.getElementById('print-btn').addEventListener('click', () => window.print());
 
+  articleAuthorId = a.author_id;
+  loadComments();
+
   if (a.related.length) {
     document.getElementById('related').innerHTML = a.related.map(relatedCard).join('');
     document.getElementById('related-section').classList.remove('hidden');
@@ -69,3 +73,61 @@ async function load() {
 }
 
 load();
+
+// =====================================================================
+// Сэтгэгдэл, асуулт — нэвтэрсэн хэрэглэгч бүр бичнэ, зохиогч эмч хариулна
+// =====================================================================
+let articleAuthorId = null;
+
+async function loadComments() {
+  const items = await api(`/api/articles/${articleId}/comments`);
+  const me = Auth.getUser();
+  document.getElementById('comments-title').textContent = `💬 Сэтгэгдэл, асуулт (${items.length})`;
+  document.getElementById('comment-list').innerHTML = items.length
+    ? items.map((c) => `
+        <div class="reply ${c.is_author ? 'from-author' : ''}">
+          <div>
+            <strong>${escapeHtml(c.name)}</strong>
+            ${c.is_author ? '<span class="tag tag-ok">Зохиогч</span>' : ''}
+            ${c.expert ? '<span class="badge-expert">✔ Малын эмч</span>' : ''}
+            <span class="meta"> · ${formatDate(c.created_at)}</span>
+          </div>
+          <div style="white-space:pre-line">${escapeHtml(c.body)}</div>
+          ${me && (me.id === c.user_id || me.role === 'admin') ? `<button type="button" class="link-btn danger" data-del="${c.id}">Устгах</button>` : ''}
+        </div>`).join('')
+    : '<p class="meta">Одоогоор сэтгэгдэл алга. Асуух зүйл байвал эхэлж бичээрэй.</p>';
+
+  const box = document.getElementById('comment-form-box');
+  box.innerHTML = me
+    ? `<form id="comment-form" novalidate>
+         <div class="form-group"><textarea id="comment-body" rows="3" maxlength="1000" placeholder="Сэтгэгдэл эсвэл асуултаа бичнэ үү..."></textarea></div>
+         <button class="btn btn-small" type="submit">Илгээх</button>
+       </form>`
+    : `<p><a href="/login.html?next=${encodeURIComponent(location.pathname + location.search)}">Нэвтэрч</a> сэтгэгдэл бичих, асуулт асуух боломжтой.</p>`;
+  const form = document.getElementById('comment-form');
+  if (form) form.addEventListener('submit', submitComment);
+}
+
+async function submitComment(e) {
+  e.preventDefault();
+  const body = document.getElementById('comment-body').value.trim();
+  if (body.length < 2) return showMessage(msg, 'Сэтгэгдлээ бичнэ үү.');
+  try {
+    await api(`/api/articles/${articleId}/comments`, 'POST', { body });
+    msg.className = 'message';
+    await loadComments();
+  } catch (err) {
+    showMessage(msg, err.message);
+  }
+}
+
+document.getElementById('comment-list').addEventListener('click', async (e) => {
+  const id = e.target.dataset.del;
+  if (!id || !confirm('Сэтгэгдлийг устгах уу?')) return;
+  try {
+    await api(`/api/articles/${articleId}/comments/${id}`, 'DELETE');
+    await loadComments();
+  } catch (err) {
+    showMessage(msg, err.message);
+  }
+});

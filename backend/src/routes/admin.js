@@ -14,7 +14,7 @@
 const express = require('express');
 const pool = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
-const { upload, saveImage, deleteImage } = require('../utils/upload');
+const { upload, saveImage, deleteImage, privateFilePath } = require('../utils/upload');
 const { isText } = require('../utils/validate');
 const { readProviderForm } = require('../utils/providerForm');
 const { sendEmail } = require('../utils/mailer');
@@ -76,7 +76,10 @@ router.get('/stats', async (req, res, next) => {
         ((SELECT COUNT(*) FROM service_providers WHERE status = 'pending')
           + (SELECT COUNT(*) FROM provider_claims WHERE status = 'pending'))::int AS pending_orgs,
         (SELECT COUNT(*) FROM reviews WHERE status = 'visible')::int          AS reviews,
-        (SELECT COUNT(*) FROM articles)::int                                  AS articles,
+        (SELECT COUNT(*) FROM articles WHERE status = 'published')::int      AS articles,
+        (SELECT COUNT(*) FROM articles WHERE status = 'pending')::int        AS pending_articles,
+        (SELECT COUNT(*) FROM expert_requests WHERE status = 'pending')::int AS pending_experts,
+        (SELECT COUNT(*) FROM users WHERE role = 'expert')::int              AS experts,
         (SELECT COUNT(*) FROM reminders WHERE channel = 'email' AND status = 'failed')::int AS failed_emails`);
     res.json(r.rows[0]);
   } catch (err) {
@@ -614,8 +617,10 @@ function readArticleForm(body) {
 router.get('/articles', async (req, res, next) => {
   try {
     const r = await pool.query(
-      `SELECT id, title, topic, photo, ${PUBLISHED_ISO}, (articles.published_at > NOW()) AS scheduled
-       FROM articles ORDER BY articles.published_at DESC, id DESC`
+      `SELECT articles.id, title, topic, photo, ${PUBLISHED_ISO}, (articles.published_at > NOW()) AS scheduled,
+              articles.status, articles.review_note, u.name AS author_name, u.role AS author_role
+       FROM articles LEFT JOIN users u ON u.id = articles.author_id
+       ORDER BY (articles.status = 'pending') DESC, articles.published_at DESC, articles.id DESC`
     );
     res.json(r.rows);
   } catch (err) {
@@ -627,7 +632,7 @@ router.get('/articles', async (req, res, next) => {
 router.get('/articles/:id', async (req, res, next) => {
   try {
     const r = await pool.query(
-      `SELECT id, title, topic, content, photo, ${PUBLISHED_ISO} FROM articles WHERE id = $1`,
+      `SELECT id, title, topic, content, photo, status, ${PUBLISHED_ISO} FROM articles WHERE id = $1`,
       [toId(req.params.id)]
     );
     if (!r.rows[0]) return res.status(404).json({ error: 'Нийтлэл олдсонгүй.' });
@@ -648,9 +653,9 @@ router.post('/articles', upload.single('photo'), async (req, res, next) => {
     const photo = await saveImage(req.file);
     const id = await inTransaction(async (db) => {
       const r = await db.query(
-        `INSERT INTO articles (title, topic, content, photo, published_at)
-         VALUES ($1, $2, $3, $4, ${PUBLISHED_PARAM(5)}) RETURNING id`,
-        [data.title, data.topic, data.content, photo, data.published_at]
+        `INSERT INTO articles (title, topic, content, photo, published_at, author_id)
+         VALUES ($1, $2, $3, $4, ${PUBLISHED_PARAM(5)}, $6) RETURNING id`,
+        [data.title, data.topic, data.content, photo, data.published_at, req.user.id]
       );
       await audit(db, req.user.id, 'article.create', r.rows[0].id);
       return r.rows[0].id;
@@ -807,6 +812,172 @@ router.get('/audit', async (req, res, next) => {
        LIMIT ${PAGE_SIZE} OFFSET ${(page - 1) * PAGE_SIZE}`
     );
     res.json({ items: r.rows, page, pages: Math.max(1, Math.ceil(total.rows[0].n / PAGE_SIZE)) });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// =====================================================================
+// Мэргэжилтэн (малын эмч): "Мэргэжилтэн болох" хүсэлт, эрх цуцлах
+// =====================================================================
+
+// Шийдвэрийг имэйлээр мэдэгдэх (амжилтгүй бол логт л бичнэ)
+function notifyUser(email, subject, text, link) {
+  sendEmail(email, subject, text, link ? { button: { text: 'Нээх', url: `${process.env.APP_URL}${link}` } } : {})
+    .catch((err) => console.error('Мэдэгдлийн имэйл илгээж чадсангүй:', err.message));
+}
+
+// GET /api/admin/expert-requests?status=pending|approved|rejected
+router.get('/expert-requests', async (req, res, next) => {
+  try {
+    const status = ['approved', 'rejected'].includes(req.query.status) ? req.query.status : 'pending';
+    const r = await pool.query(
+      `SELECT er.id, er.license_no, er.clinic_name, er.note, er.status, er.review_note,
+              er.endorsed_at, er.created_at, er.decided_at,
+              u.id AS user_id, u.name AS user_name, u.email AS user_email, u.phone AS user_phone,
+              sp.id AS provider_id, sp.name AS provider_name, sp.phone AS provider_phone,
+              (sp.verified_at IS NOT NULL) AS provider_verified
+       FROM expert_requests er
+       JOIN users u ON u.id = er.user_id
+       LEFT JOIN service_providers sp ON sp.id = er.provider_id
+       WHERE er.status = $1
+       ORDER BY er.created_at ${status === 'pending' ? 'ASC' : 'DESC'}
+       LIMIT 100`,
+      [status]
+    );
+    res.json(r.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/expert-requests/:id/document — Үнэмлэх/дипломын зураг (зөвхөн админ).
+// Хаалттай хавтаснаас уншина; хөтөч кэшлэхгүй.
+router.get('/expert-requests/:id/document', async (req, res, next) => {
+  try {
+    const r = await pool.query('SELECT document FROM expert_requests WHERE id = $1', [toId(req.params.id)]);
+    if (!r.rows[0]) return res.status(404).json({ error: 'Олдсонгүй.' });
+    res.set('Cache-Control', 'no-store');
+    res.sendFile(privateFilePath(r.rows[0].document), (err) => {
+      if (err && !res.headersSent) res.status(404).json({ error: 'Файл олдсонгүй.' });
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/expert-requests/:id  { action: approve|reject, reason }
+router.patch('/expert-requests/:id', async (req, res, next) => {
+  try {
+    const d = readDecision(req.body);
+    if (d.error) return res.status(400).json({ error: d.error });
+    const result = await inTransaction(async (db) => {
+      const r = await db.query(
+        `SELECT er.*, u.role, u.name, u.email FROM expert_requests er JOIN users u ON u.id = er.user_id
+         WHERE er.id = $1 AND er.status = 'pending' FOR UPDATE OF er`,
+        [toId(req.params.id)]
+      );
+      const er = r.rows[0];
+      if (!er) return { status: 404, error: 'Хүлээгдэж буй хүсэлт олдсонгүй.' };
+      if (d.action === 'approve') {
+        if (er.role !== 'user') return { status: 409, error: 'Хэрэглэгчийн эрх өөрчлөгдсөн байна (зөвхөн энгийн хэрэглэгчийг мэргэжилтэн болгоно).' };
+        await db.query(
+          `UPDATE users SET role = 'expert', expert_clinic = $2, expert_provider_id = $3, expert_verified_at = NOW()
+           WHERE id = $1`,
+          [er.user_id, er.clinic_name, er.provider_id]
+        );
+      }
+      await db.query(
+        'UPDATE expert_requests SET status = $2, review_note = $3, decided_at = NOW() WHERE id = $1',
+        [er.id, d.action === 'approve' ? 'approved' : 'rejected', d.action === 'reject' ? d.reason : null]
+      );
+      await audit(db, req.user.id, `expert.${d.action}`, er.user_id);
+      return er;
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+
+    if (d.action === 'approve') {
+      notifyUser(result.email, 'PetApp — та баталгаажсан мэргэжилтэн боллоо',
+        `Сайн байна уу, ${result.name}!\n\nТаны "Мэргэжилтэн болох" хүсэлтийг админ баталгаажууллаа. Одоо "Зөвлөгөө" хэсэгт нийтлэл бичих боломжтой. ` +
+        'Таны нийтлэл дээр "✔ Баталгаажсан малын эмч" тэмдэг харагдана.', '/my-articles.html');
+    } else {
+      notifyUser(result.email, 'PetApp — мэргэжилтний хүсэлт татгалзсан',
+        `Сайн байна уу, ${result.name}!\n\nТаны "Мэргэжилтэн болох" хүсэлтийг зөвшөөрсөнгүй.\nШалтгаан: ${d.reason}\n\nМэдээллээ засаад дахин хүсэлт гаргах боломжтой.`, '/profile.html');
+    }
+    res.json({ message: d.action === 'approve' ? 'Мэргэжилтэн боллоо.' : 'Татгалзлаа.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// GET /api/admin/experts — Одоогийн мэргэжилтнүүд
+router.get('/experts', async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT u.id, u.name, u.email, u.expert_clinic, u.expert_verified_at,
+              (SELECT COUNT(*)::int FROM articles WHERE author_id = u.id AND status = 'published') AS article_count
+       FROM users u WHERE u.role = 'expert' ORDER BY u.expert_verified_at DESC NULLS LAST`
+    );
+    res.json(r.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/admin/experts/:id/revoke  { reason } — Мэргэжилтний эрх цуцлах.
+// Нийтлэлүүд нь үлдэнэ, гэхдээ "Баталгаажсан малын эмч" тэмдэг харагдахаа болино.
+router.post('/experts/:id/revoke', async (req, res, next) => {
+  try {
+    const reason = String(req.body.reason ?? '').trim();
+    if (reason.length < 3 || reason.length > 255) return res.status(400).json({ error: 'Шалтгаанаа бичнэ үү (3-255 тэмдэгт).' });
+    const user = await inTransaction(async (db) => {
+      const r = await db.query(
+        `UPDATE users SET role = 'user', expert_verified_at = NULL
+         WHERE id = $1 AND role = 'expert' RETURNING id, name, email`,
+        [toId(req.params.id)]
+      );
+      if (!r.rows[0]) return null;
+      await audit(db, req.user.id, 'expert.revoke', r.rows[0].id);
+      return r.rows[0];
+    });
+    if (!user) return res.status(404).json({ error: 'Мэргэжилтэн олдсонгүй.' });
+    notifyUser(user.email, 'PetApp — мэргэжилтний эрх цуцлагдлаа',
+      `Сайн байна уу, ${user.name}!\n\nТаны мэргэжилтний эрхийг цуцаллаа.\nШалтгаан: ${reason}`);
+    res.json({ message: 'Эрхийг цуцаллаа.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/articles/:id/review  { action: approve|reject, reason }
+// Мэргэжилтний шалгалт хүлээж буй нийтлэлийг нийтлэх / татгалзах
+router.patch('/articles/:id/review', async (req, res, next) => {
+  try {
+    const d = readDecision(req.body);
+    if (d.error) return res.status(400).json({ error: d.error });
+    const result = await inTransaction(async (db) => {
+      const r = await db.query(
+        `UPDATE articles SET status = $2::varchar,
+           published_at = CASE WHEN $2::varchar = 'published' THEN NOW() ELSE published_at END,
+           review_note = $3
+         WHERE id = $1 AND status = 'pending' RETURNING id, title, author_id`,
+        [toId(req.params.id), d.action === 'approve' ? 'published' : 'rejected', d.action === 'reject' ? d.reason : null]
+      );
+      if (!r.rows[0]) return null;
+      await audit(db, req.user.id, `article.${d.action}`, r.rows[0].id);
+      const u = r.rows[0].author_id ? (await db.query('SELECT name, email FROM users WHERE id = $1', [r.rows[0].author_id])).rows[0] : null;
+      return { article: r.rows[0], author: u };
+    });
+    if (!result) return res.status(404).json({ error: 'Шалгалт хүлээж буй нийтлэл олдсонгүй.' });
+    if (result.author) {
+      notifyUser(result.author.email,
+        d.action === 'approve' ? 'PetApp — нийтлэл тань нийтлэгдлээ' : 'PetApp — нийтлэлд засвар хэрэгтэй',
+        d.action === 'approve'
+          ? `"${result.article.title}" нийтлэл тань нийтлэгдлээ. Баярлалаа!`
+          : `"${result.article.title}" нийтлэлийг нийтлэхээс өмнө засах шаардлагатай.\nТайлбар: ${d.reason}`,
+        d.action === 'approve' ? `/article.html?id=${result.article.id}` : '/my-articles.html');
+    }
+    res.json({ message: d.action === 'approve' ? 'Нийтлэгдлээ.' : 'Буцаалаа.' });
   } catch (err) {
     next(err);
   }

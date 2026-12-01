@@ -192,3 +192,13 @@ function renderArticle(text) {
     return `<p>${lines.map(escapeHtml).join('<br>')}</p>`;
   }).join('');
 }
+
+// Нийтлэлийн зохиогчийн мөр: "Д. Энхжин ✔ Баталгаажсан малын эмч · Сарвуу мал эмнэлэг"
+// author = { name, expert, clinic, clinic_id } (сервер /api/articles-аас)
+function authorLine(author) {
+  if (!author) return '';
+  const clinic = author.clinic
+    ? ` · ${author.clinic_id ? `<a href="/service.html?id=${author.clinic_id}">${escapeHtml(author.clinic)}</a>` : escapeHtml(author.clinic)}`
+    : '';
+  return `<span class="author-line">✍ ${escapeHtml(author.name)}${author.expert ? ' <span class="badge-expert" title="Админ үнэмлэх, дипломыг шалгаж баталгаажуулсан">✔ Баталгаажсан малын эмч</span>' : ''}${clinic}</span>`;
+}

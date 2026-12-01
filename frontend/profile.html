@@ -34,6 +34,38 @@
       </form>
     </div>
 
+    <!-- Мэргэжилтэн (малын эмч) болох — зөвхөн энгийн хэрэглэгч, мэргэжилтэнд -->
+    <div class="card hidden" id="expert-card">
+      <h3>🩺 Мэргэжилтэн (малын эмч)</h3>
+      <div id="expert-status"></div>
+      <form id="expert-form" class="hidden" novalidate>
+        <p class="meta">Малын эмч бол "Зөвлөгөө" хэсэгт нийтлэл бичих эрх авна. Админ бичиг баримтыг шалгаад баталгаажуулна. Таны нийтлэл дээр "✔ Баталгаажсан малын эмч" тэмдэг, ажилладаг эмнэлэг харагдана.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="ex-license">Малын эмчийн үнэмлэх / дипломын дугаар *</label>
+            <input id="ex-license" maxlength="100">
+          </div>
+          <div class="form-group">
+            <label for="ex-provider">Ажилладаг эмнэлэг *</label>
+            <select id="ex-provider"><option value="">— Жагсаалтаас сонгох —</option></select>
+            <input id="ex-clinic" maxlength="150" placeholder="Жагсаалтад байхгүй бол нэрийг бичнэ үү" style="margin-top:6px">
+            <div class="hint">Эмнэлэг нь PetApp-д баталгаажсан бол таныг "манай ажилтан" гэж баталж болно.</div>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="ex-doc">Үнэмлэх эсвэл дипломын зураг *</label>
+          <input id="ex-doc" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="hint">🔒 Зөвхөн админ харна, нийтэд нээлттэй хадгалагдахгүй. JPG, PNG, WebP, 5 MB хүртэл.</div>
+        </div>
+        <div class="form-group">
+          <label for="ex-note">Нэмэлт тайлбар</label>
+          <textarea id="ex-note" rows="2" maxlength="500" placeholder="Мэргэшил, туршлага..."></textarea>
+        </div>
+        <button class="btn" type="submit">Хүсэлт илгээх</button>
+      </form>
+      <div id="expert-msg" class="message"></div>
+    </div>
+
     <div class="card">
       <h3>Хувийн мэдээллийн зөвшөөрөл</h3>
       <p>Төлөв: <strong id="consent-status">...</strong></p>

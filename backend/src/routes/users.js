@@ -13,7 +13,8 @@ router.use(requireAuth);
 router.get('/me', async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, email, phone, role, consent_given, created_at, contact_name, org_category
+      `SELECT id, name, email, phone, role, consent_given, created_at, contact_name, org_category,
+              expert_clinic, (expert_verified_at IS NOT NULL) AS expert_verified
        FROM users WHERE id = $1`,
       [req.user.id]
     );

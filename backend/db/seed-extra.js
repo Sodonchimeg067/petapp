@@ -111,6 +111,46 @@ async function seedExtra(pool) {
        (6, $1, 5, 'Ажлын өдрүүдэд нохойгоо өнжүүлдэг. Өдөр бүр зураг илгээдэг нь их таалагдсан.')`,
     [bold]
   );
+
+  // 7) Баталгаажсан мэргэжилтэн (малын эмч) — "Сарвуу мал эмнэлэг"-т ажилладаг (зохиомол)
+  const expert = (await pool.query(
+    `INSERT INTO users (name, email, phone, password_hash, consent_given, role,
+                        expert_clinic, expert_provider_id, expert_verified_at)
+     VALUES ('Д. Энхжин', 'expert@petapp.mn', '95001122', $1, TRUE, 'expert',
+             'Сарвуу мал эмнэлэг', 1, NOW() - INTERVAL '30 days') RETURNING id`,
+    [hash]
+  )).rows[0].id;
+  // Вакцин, туулгын нийтлэлүүдийн зохиогч болгоно
+  await pool.query("UPDATE articles SET author_id = $1 WHERE topic IN ('vaccine', 'deworming')", [expert]);
+
+  // Нийтлэлийн сэтгэгдэл, асуулт ба эмчийн хариу
+  const vaccineArticle = (await pool.query("SELECT id FROM articles WHERE topic = 'vaccine' ORDER BY id LIMIT 1")).rows[0].id;
+  await pool.query(
+    `INSERT INTO article_comments (article_id, user_id, body, created_at) VALUES
+       ($1, 2, '3 настай нохойгоо анх удаа вакцинжуулах гэж байна. Гөлөг шиг давтан хийлгэх шаардлагатай юу?', NOW() - INTERVAL '2 days'),
+       ($1, $2, 'Өмнө нь огт вакцин хийлгээгүй бол насанд хүрсэн нохойд ихэвчлэн 3-4 долоо хоногийн зайтай 2 тун хийдэг. Эмчдээ үзүүлээд хуваарь гаргуулаарай.', NOW() - INTERVAL '1 day')`,
+    [vaccineArticle, expert]
+  );
+
+  // 8) Болдын "Мэргэжилтэн болох" хүсэлт (шийдвэрлэгдээгүй) — бичиг баримтын жишээ зураг
+  const docName = 'seed-doc-' + crypto.randomBytes(8).toString('hex') + '.webp';
+  const docSvg = `
+    <svg xmlns="http://www.w3.org/2000/svg" width="800" height="520">
+      <rect width="800" height="520" rx="24" fill="#f4f1ea" stroke="#c9b99a" stroke-width="6"/>
+      <rect x="40" y="40" width="720" height="70" rx="10" fill="#2f5d8a"/>
+      <rect x="60" y="150" width="180" height="230" rx="10" fill="#d9d2c3"/>
+      ${[160, 210, 260, 310, 360].map((y) => `<rect x="280" y="${y}" width="${420 - (y % 3) * 40}" height="22" rx="6" fill="#cfc6b3"/>`).join('')}
+      <circle cx="680" cy="420" r="55" fill="none" stroke="#b3261e" stroke-width="6"/>
+    </svg>`;
+  await sharp(Buffer.from(docSvg)).webp({ quality: 80 }).toFile(require('../src/utils/upload').privateFilePath(docName));
+  await pool.query(
+    `INSERT INTO expert_requests (user_id, license_no, clinic_name, provider_id, document, note)
+     VALUES ($1, 'МЭҮ-2019/0457', 'Эрүүл Тэжээвэр клиник', 2, $2, 'Малын эмчээр 5 жил ажиллаж байна.')`,
+    [bold, docName]
+  );
 }
 
-module.exports = { seedExtra, SEED_EMAILS: ['admin@petapp.mn', 'user@petapp.mn', 'bold@petapp.mn'] };
+module.exports = {
+  seedExtra,
+  SEED_EMAILS: ['admin@petapp.mn', 'user@petapp.mn', 'bold@petapp.mn', 'expert@petapp.mn'],
+};

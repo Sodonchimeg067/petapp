@@ -332,4 +332,54 @@ router.post('/claims', async (req, res, next) => {
   }
 });
 
+// ---------------------------------------------------------------
+// Ажилтны "Мэргэжилтэн болох" хүсэлт — баталгаажсан эмнэлэг
+// "манай ажилтан мөн" гэж батална (админ шийдвэр гаргахад тусална)
+// ---------------------------------------------------------------
+
+// Энэ хэрэглэгчийн баталгаажсан, нийтлэгдсэн мал эмнэлэг (эсвэл null)
+async function myVerifiedClinic(userId) {
+  const r = await pool.query(
+    `SELECT id FROM service_providers
+     WHERE owner_id = $1 AND status = 'approved' AND verified_at IS NOT NULL AND category = 'clinic'`,
+    [userId]
+  );
+  return r.rows[0];
+}
+
+// GET /api/org/expert-requests — Манай эмнэлгийг ажлын газраа гэж заасан хүлээгдэж буй хүсэлтүүд
+router.get('/expert-requests', async (req, res, next) => {
+  try {
+    const clinic = await myVerifiedClinic(req.user.id);
+    if (!clinic) return res.json([]);
+    const r = await pool.query(
+      `SELECT er.id, er.license_no, er.created_at, er.endorsed_at, u.name AS user_name
+       FROM expert_requests er JOIN users u ON u.id = er.user_id
+       WHERE er.provider_id = $1 AND er.status = 'pending'
+       ORDER BY er.created_at`,
+      [clinic.id]
+    );
+    res.json(r.rows);
+  } catch (err) {
+    next(err);
+  }
+});
+
+// POST /api/org/expert-requests/:id/endorse — "Манай ажилтан мөн"
+router.post('/expert-requests/:id/endorse', async (req, res, next) => {
+  try {
+    const clinic = await myVerifiedClinic(req.user.id);
+    if (!clinic) return res.status(403).json({ error: 'Зөвхөн баталгаажсан мал эмнэлэг ажилтнаа батлах боломжтой.' });
+    const r = await pool.query(
+      `UPDATE expert_requests SET endorsed_at = COALESCE(endorsed_at, NOW())
+       WHERE id = $1 AND provider_id = $2 AND status = 'pending' RETURNING id`,
+      [Number(req.params.id) || 0, clinic.id]
+    );
+    if (!r.rows[0]) return res.status(404).json({ error: 'Хүсэлт олдсонгүй.' });
+    res.json({ message: 'Баталлаа. Админ шийдвэр гаргахдаа үүнийг харна.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
 module.exports = router;

@@ -53,6 +53,8 @@ app.use('/api/admin', require('./routes/admin'));
 app.use('/api/notifications', require('./routes/notifications'));
 // Байгууллагын хэсэг: өөрөө бүртгүүлэх, "энэ миний байгууллага", мэдээлэл/үнэ шинэчлэх
 app.use('/api/org', require('./routes/org'));
+// Мэргэжилтэн (малын эмч) болох хүсэлт — зөвлөгөө бичих эрх
+app.use('/api/experts', require('./routes/experts'));
 
 // Серверийн төлөв шалгах
 app.get('/api/health', (req, res) => res.json({ status: 'ok' }));

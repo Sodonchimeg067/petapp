@@ -22,6 +22,7 @@ process.env.NODE_ENV = 'test';
 process.env.JWT_SECRET = 'test-secret-' + 'x'.repeat(40);
 process.env.APP_URL = 'http://localhost:test';
 process.env.UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'petapp-test-uploads-'));
+process.env.PRIVATE_UPLOAD_DIR = fs.mkdtempSync(path.join(os.tmpdir(), 'petapp-test-private-'));
 process.env.REMINDER_DAYS_BEFORE = '3';
 
 const BACKEND = path.join(__dirname, '..');

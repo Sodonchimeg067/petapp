@@ -34,6 +34,7 @@ function cardHtml(a) {
         <span class="tag tag-status">${t.icon} ${escapeHtml(t.label)}</span>
         <h3>${escapeHtml(a.title)}</h3>
         <p class="meta">${escapeHtml(a.excerpt)}</p>
+        <div class="meta">${authorLine(a.author)}</div>
         <div class="meta">${formatDate(a.published_at)} · ${a.read_minutes} мин унших</div>
       </div>
     </a>`;
@@ -97,3 +98,11 @@ document.getElementById('pager').addEventListener('click', (e) => {
 
 renderTabs();
 load();
+
+// Мэргэжилтэн, админд "Нийтлэл бичих" товч (сервер мөн эрхийг шалгадаг)
+(function showWriteButton() {
+  const u = Auth.getUser();
+  const canWrite = u && (u.role === 'expert' || u.role === 'admin');
+  document.getElementById('write-btn').classList.toggle('hidden', !canWrite);
+  document.getElementById('expert-hint').classList.toggle('hidden', !!canWrite || (u && u.role === 'org'));
+})();

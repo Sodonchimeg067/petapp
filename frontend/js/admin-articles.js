@@ -23,15 +23,24 @@ function toLocalInput(iso) {
 async function loadArticles() {
   const items = await api('/api/admin/articles');
   document.getElementById('article-table').innerHTML = `
-    <thead><tr><th>Гарчиг</th><th>Сэдэв</th><th>Нийтлэх огноо</th><th></th></tr></thead>
+    <thead><tr><th>Гарчиг</th><th>Зохиогч</th><th>Сэдэв</th><th>Төлөв / огноо</th><th></th></tr></thead>
     <tbody>
       ${items.map((a) => `
         <tr>
-          <td>${a.scheduled ? escapeHtml(a.title) : `<a href="/article.html?id=${a.id}" target="_blank">${escapeHtml(a.title)}</a>`}</td>
+          <td>${a.scheduled || a.status !== 'published' ? escapeHtml(a.title) : `<a href="/article.html?id=${a.id}" target="_blank">${escapeHtml(a.title)}</a>`}</td>
+          <td>${a.author_name ? escapeHtml(a.author_name) + (a.author_role === 'expert' ? ' <span class="badge-expert">эмч</span>' : '') : '<span class="meta">Редакц</span>'}</td>
           <td>${TOPICS[a.topic] ? TOPICS[a.topic].icon + ' ' + TOPICS[a.topic].label : escapeHtml(a.topic)}</td>
-          <td>${formatDateTime(a.published_at)} ${a.scheduled ? '<span class="tag tag-soon">Төлөвлөсөн</span>' : ''}</td>
-          <td><button class="link-btn" data-edit="${a.id}">Засах</button></td>
-        </tr>`).join('') || '<tr><td colspan="4" class="meta">Нийтлэл алга.</td></tr>'}
+          <td>
+            ${a.status === 'pending' ? '<span class="tag tag-soon">Шалгах</span>' : a.status === 'rejected' ? '<span class="tag tag-overdue">Буцаасан</span>' : ''}
+            ${formatDateTime(a.published_at)} ${a.scheduled && a.status === 'published' ? '<span class="tag tag-soon">Төлөвлөсөн</span>' : ''}
+          </td>
+          <td>
+            <button class="link-btn" data-edit="${a.id}">${a.status === 'pending' ? 'Унших / засах' : 'Засах'}</button>
+            ${a.status === 'pending' ? `
+              <button class="link-btn" data-review="${a.id}" data-act="approve">✔ Нийтлэх</button>
+              <button class="link-btn danger" data-review="${a.id}" data-act="reject">Буцаах</button>` : ''}
+          </td>
+        </tr>`).join('') || '<tr><td colspan="5" class="meta">Нийтлэл алга.</td></tr>'}
     </tbody>`;
 }
 Admin.register('articles', loadArticles);
@@ -74,8 +83,25 @@ async function openArticle(id) {
 
 document.getElementById('article-new').addEventListener('click', () => openArticle(null));
 document.getElementById('article-cancel').addEventListener('click', () => articleEditor.classList.add('hidden'));
-document.getElementById('article-table').addEventListener('click', (e) => {
+document.getElementById('article-table').addEventListener('click', async (e) => {
   if (e.target.dataset.edit) openArticle(Number(e.target.dataset.edit)).catch((err) => showMessage(msg, err.message));
+  // Мэргэжилтний шалгалт хүлээж буй нийтлэл
+  if (e.target.dataset.review) {
+    let reason = '';
+    if (e.target.dataset.act === 'reject') {
+      reason = prompt('Юуг засах шаардлагатай вэ? (зохиогчид имэйлээр очно)');
+      if (!reason || reason.trim().length < 3) return;
+    } else if (!confirm('Энэ нийтлэлийг нийтлэх үү?')) {
+      return;
+    }
+    try {
+      const data = await api(`/api/admin/articles/${e.target.dataset.review}/review`, 'PATCH', { action: e.target.dataset.act, reason: reason.trim() });
+      showMessage(msg, data.message, 'success');
+      await loadArticles();
+    } catch (err) {
+      showMessage(msg, err.message);
+    }
+  }
 });
 
 articleForm.addEventListener('submit', async (e) => {

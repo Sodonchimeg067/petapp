@@ -27,7 +27,9 @@
       <a href="/profile.html" title="${escapeHtml(user.name)}">👤 <span class="user-name">${escapeHtml(user.name)}</span></a>
       <a href="#" id="logout-link">Гарах</a>`;
   } else if (user) {
+    // Мэргэжилтэн нь энгийн хэрэглэгчийн бүх эрхтэй + нийтлэл бичих
     right = `
+      ${user.role === 'expert' ? '<a href="/my-articles.html">✍ Бичих</a>' : ''}
       <a href="/pets.html">Миний амьтад</a>
       <a href="/notifications.html" class="bell" title="Сануулга" aria-label="Сануулга">🔔<span id="bell-count" class="bell-count hidden"></span><span class="bell-label"> Сануулга</span></a>
       <a href="/my-listings.html">Миний зарууд</a>
@@ -52,6 +54,7 @@
     '/listing-form.html': '/listings.html', '/poster.html': '/listings.html',
     '/service.html': '/services.html', '/article.html': '/articles.html',
     '/pet.html': '/pets.html', '/pet-form.html': '/pets.html', '/pet-card.html': '/pets.html',
+    '/my-articles.html': '/my-articles.html',
   };
   const path = location.pathname.startsWith('/listing/') ? '/listings.html' : (SECTION_OF[location.pathname] || location.pathname);
   header.querySelectorAll('.nav a').forEach((a) => {

@@ -12,6 +12,11 @@ const sharp = require('sharp');
 const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
+// ХААЛТТАЙ хавтас: мэргэжилтний үнэмлэх, диплом зэрэг хувийн бичиг баримт.
+// express.static-аар үйлчлэхгүй — зөвхөн админы API (privateFilePath-аар) уншина.
+const PRIVATE_DIR = process.env.PRIVATE_UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads-private');
+fs.mkdirSync(PRIVATE_DIR, { recursive: true });
+
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];
 
 // multer: файлыг түр санах ойд (memory) хүлээн авна
@@ -42,4 +47,22 @@ function deleteImage(url) {
   fs.unlink(path.join(UPLOAD_DIR, path.basename(url)), () => {});
 }
 
-module.exports = { upload, saveImage, deleteImage, UPLOAD_DIR };
+// Хувийн бичиг баримтын зургийг хаалттай хавтсанд хадгална. Файлын НЭРИЙГ буцаана
+// (хаяг биш — хөтчөөс шууд нээгдэхгүй). Уншихад тод байхаар 2000px хүртэл.
+async function savePrivateImage(file) {
+  if (!file) return null;
+  const name = crypto.randomBytes(16).toString('hex') + '.webp';
+  await sharp(file.buffer)
+    .rotate()
+    .resize({ width: 2000, height: 2000, fit: 'inside', withoutEnlargement: true })
+    .webp({ quality: 85 })
+    .toFile(path.join(PRIVATE_DIR, name));
+  return name;
+}
+
+// Хаалттай файлын бүтэн зам. path.basename — "../" зэргээр өөр файл уншихаас хамгаална.
+function privateFilePath(name) {
+  return path.join(PRIVATE_DIR, path.basename(String(name || '')));
+}
+
+module.exports = { upload, saveImage, deleteImage, savePrivateImage, privateFilePath, UPLOAD_DIR };
