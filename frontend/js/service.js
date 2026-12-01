@@ -15,8 +15,11 @@ let editing = false;   // өөрийн сэтгэгдлийг засаж бай�
 function renderInfo(p) {
   document.title = p.name + ' — PetApp';
   document.getElementById('info').innerHTML = `
+    ${p.photo ? `<img class="provider-photo" src="${escapeHtml(p.photo)}" alt="${escapeHtml(p.name)}">` : ''}
     <span class="tag tag-status">${CATEGORY_ICON[p.category] || ''} ${LABELS.category[p.category] || escapeHtml(p.category)}</span>
+    ${p.verified ? '<span class="badge-verified" title="Админ улсын бүртгэл, тусгай зөвшөөрлийг шалгаж баталгаажуулсан">✔ Баталгаажсан</span>' : ''}
     <h2 style="margin:8px 0">${escapeHtml(p.name)}</h2>
+    ${p.description ? `<p>${escapeHtml(p.description).replace(/\n/g, '<br>')}</p>` : ''}
     <dl class="info">
       <dt>Хаяг</dt><dd>${escapeHtml(p.address)}</dd>
       ${p.phone ? `<dt>Утас</dt><dd><a href="tel:${escapeHtml(p.phone)}">${escapeHtml(p.phone)}</a></dd>` : ''}
@@ -28,10 +31,28 @@ function renderInfo(p) {
       <a class="btn btn-outline btn-small" target="_blank" rel="noopener"
          href="https://www.openstreetmap.org/directions?to=${p.lat},${p.lng}">🧭 Зам заах</a>
     </div>
-    <p class="hint meta">Мэдээлэл шинэчилсэн: ${formatDate(p.updated_at)}</p>`;
+    <p class="hint meta">Мэдээлэл шинэчилсэн: ${formatDate(p.updated_at)}</p>
+    ${p.claimable ? claimBox(p) : ''}`;
 
   const map = createMap('map', [p.lat, p.lng], 15);
   L.marker([p.lat, p.lng]).addTo(map);
+}
+
+// "Энэ миний байгууллага уу?" — эзэнгүй (админы оруулсан) газрын эзэнд зориулсан
+function claimBox(p) {
+  const user = Auth.getUser();
+  let action;
+  if (user && user.role === 'org') {
+    action = `<a class="link-btn" href="/org.html?claim=${p.id}">Эзэмших хүсэлт гаргах →</a>`;
+  } else if (user) {
+    action = '<span class="meta">Байгууллагын бүртгэлээр нэвтэрч хүсэлт гаргана.</span>';
+  } else {
+    action = `<a class="link-btn" href="/register.html?type=org&next=${encodeURIComponent('/org.html?claim=' + p.id)}">Байгууллагаар бүртгүүлэх →</a>`;
+  }
+  return `
+    <div class="claim-box">
+      🏢 <b>Энэ таны байгууллага уу?</b> Эзэмшлээ баталгаажуулж мэдээлэл, үнээ өөрөө шинэчилнэ үү. ${action}
+    </div>`;
 }
 
 // ----- Үнийн жагсаалт -----

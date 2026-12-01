@@ -14,27 +14,39 @@ let pvPoint = null;        // сонгосон байршил { lat, lng }
 document.getElementById('pv-category').innerHTML = Object.entries(LABELS.category)
   .map(([k, v]) => `<option value="${k}">${CATEGORY_ICON[k]} ${v}</option>`).join('');
 
+// Газрын төлөвийн шошго
+const PROVIDER_STATUS = {
+  approved: '<span class="tag tag-ok">Нийтлэгдсэн</span>',
+  pending: '<span class="tag tag-soon">Хүлээгдэж буй</span>',
+  rejected: '<span class="tag tag-overdue">Татгалзсан</span>',
+};
+
 // ----- Жагсаалт -----
 function renderProviders() {
   const q = document.getElementById('provider-q').value.trim().toLowerCase();
   const rows = providers.filter((p) => !q || p.name.toLowerCase().includes(q) || p.address.toLowerCase().includes(q));
   document.getElementById('provider-table').innerHTML = `
-    <thead><tr><th>Нэр</th><th>Ангилал</th><th>Хаяг</th><th>Үнэлгээ</th><th>Шинэчилсэн</th><th></th></tr></thead>
+    <thead><tr><th>Нэр</th><th>Ангилал</th><th>Хаяг</th><th>Төлөв / эзэн</th><th>Үнэлгээ</th><th>Үзсэн</th><th></th></tr></thead>
     <tbody>
       ${rows.map((p) => `
         <tr>
           <td><a href="/service.html?id=${p.id}" target="_blank">${escapeHtml(p.name)}</a></td>
           <td>${CATEGORY_ICON[p.category] || ''} ${LABELS.category[p.category] || escapeHtml(p.category)}</td>
           <td>${escapeHtml(p.address)}</td>
+          <td>
+            ${PROVIDER_STATUS[p.status] || p.status}
+            ${p.verified_at ? ' <span class="badge-verified">✔</span>' : ''}
+            <div class="meta">${p.owner_name ? escapeHtml(p.owner_name) : 'Админ оруулсан'}</div>
+          </td>
           <td>${p.review_count ? `${p.avg_rating} (${p.review_count})` : '—'}</td>
-          <td>${formatDate(p.updated_at)}</td>
+          <td>${p.view_count}</td>
           <td><button class="link-btn" data-edit="${p.id}">Засах</button></td>
-        </tr>`).join('') || '<tr><td colspan="6" class="meta">Газар олдсонгүй.</td></tr>'}
+        </tr>`).join('') || '<tr><td colspan="7" class="meta">Газар олдсонгүй.</td></tr>'}
     </tbody>`;
 }
 
 async function loadProviders() {
-  providers = await api('/api/providers?sort=name');
+  providers = await api('/api/admin/providers'); // бүх төлөвтэй (хүлээгдэж буйг оруулаад)
   renderProviders();
 }
 Admin.register('providers', loadProviders);

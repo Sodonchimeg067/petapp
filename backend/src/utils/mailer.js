@@ -15,6 +15,8 @@
 const nodemailer = require('nodemailer');
 
 let transporter = null;
+// NODE_ENV=test үед "илгээсэн" имэйлүүд (автомат тест шалгана)
+const outbox = [];
 
 // SMTP холболтыг анх хэрэгтэй үед нэг удаа үүсгэнэ
 function getTransporter() {
@@ -72,6 +74,12 @@ async function sendEmail(to, subject, text, options = {}) {
   if (options.code) plain += `\n\nБаталгаажуулах код: ${options.code}`;
   if (options.button) plain += `\n\n${options.button.text}: ${options.button.url}`;
 
+  // Автомат тестийн үед имэйл илгээхгүй, санах ойд хадгална (тест кодыг эндээс уншина)
+  if (process.env.NODE_ENV === 'test') {
+    outbox.push({ to, subject, text: plain, options });
+    return;
+  }
+
   const t = getTransporter();
   if (!t) {
     // SMTP тохируулаагүй — консол руу
@@ -106,4 +114,4 @@ async function verifyMailer() {
   }
 }
 
-module.exports = { sendEmail, verifyMailer };
+module.exports = { sendEmail, verifyMailer, outbox };

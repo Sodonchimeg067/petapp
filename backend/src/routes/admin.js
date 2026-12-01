@@ -15,12 +15,13 @@ const express = require('express');
 const pool = require('../db');
 const { requireAuth, requireAdmin } = require('../middleware/auth');
 const { upload, saveImage, deleteImage } = require('../utils/upload');
-const { isText, isPhone } = require('../utils/validate');
+const { isText } = require('../utils/validate');
+const { readProviderForm } = require('../utils/providerForm');
+const { sendEmail } = require('../utils/mailer');
 
 const router = express.Router();
 router.use(requireAuth, requireAdmin);
 
-const CATEGORIES = ['clinic', 'grooming', 'boarding', 'shop'];
 const TOPICS = ['care', 'vaccine', 'deworming', 'nutrition', 'training', 'safety'];
 const PAGE_SIZE = 20;
 
@@ -63,6 +64,7 @@ router.get('/stats', async (req, res, next) => {
     const r = await pool.query(`
       SELECT
         (SELECT COUNT(*) FROM users WHERE role = 'user')::int                 AS users,
+        (SELECT COUNT(*) FROM users WHERE role = 'org')::int                  AS org_users,
         (SELECT COUNT(*) FROM users WHERE NOT is_active)::int                 AS inactive_users,
         (SELECT COUNT(*) FROM users WHERE created_at > NOW() - INTERVAL '7 days')::int AS new_users_week,
         (SELECT COUNT(*) FROM pets)::int                                      AS pets,
@@ -70,7 +72,9 @@ router.get('/stats', async (req, res, next) => {
         (SELECT COUNT(*) FROM listings WHERE status = 'returned')::int        AS returned_listings,
         (SELECT COUNT(*) FROM listings WHERE status = 'hidden')::int          AS hidden_listings,
         (SELECT COUNT(*) FROM reports WHERE status = 'open')::int             AS open_reports,
-        (SELECT COUNT(*) FROM service_providers)::int                         AS providers,
+        (SELECT COUNT(*) FROM service_providers WHERE status = 'approved')::int AS providers,
+        ((SELECT COUNT(*) FROM service_providers WHERE status = 'pending')
+          + (SELECT COUNT(*) FROM provider_claims WHERE status = 'pending'))::int AS pending_orgs,
         (SELECT COUNT(*) FROM reviews WHERE status = 'visible')::int          AS reviews,
         (SELECT COUNT(*) FROM articles)::int                                  AS articles,
         (SELECT COUNT(*) FROM reminders WHERE channel = 'email' AND status = 'failed')::int AS failed_emails`);
@@ -278,28 +282,159 @@ router.patch('/users/:id', async (req, res, next) => {
 // 4. Үйлчилгээний газар, үнэ (UC-02-ын өгөгдөл)
 // =====================================================================
 
-function readProviderForm(body) {
-  const f = {
-    name: String(body.name || '').trim(),
-    category: body.category,
-    address: String(body.address || '').trim(),
-    phone: String(body.phone || '').trim() || null,
-    work_hours: String(body.work_hours || '').trim() || null,
-    lat: Number(body.lat),
-    lng: Number(body.lng),
-  };
-  if (!isText(f.name, 150)) return { error: 'Нэрийг оруулна уу (150 тэмдэгт хүртэл).' };
-  if (!CATEGORIES.includes(f.category)) return { error: 'Ангиллыг сонгоно уу.' };
-  if (!isText(f.address, 255)) return { error: 'Хаягийг оруулна уу.' };
-  if (f.phone && !isPhone(f.phone)) return { error: 'Утасны дугаар буруу байна.' };
-  if (f.work_hours && f.work_hours.length > 100) return { error: 'Цагийн хуваарь 100 тэмдэгтээс ихгүй.' };
-  if (body.lat === '' || body.lng === '' || body.lat == null || body.lng == null ||
-      !Number.isFinite(f.lat) || !Number.isFinite(f.lng) ||
-      Math.abs(f.lat) > 90 || Math.abs(f.lng) > 180) {
-    return { error: 'Газрын зураг дээр байршлыг тэмдэглэнэ үү.' };
+// GET /api/admin/providers — Бүх газар (хүлээгдэж буй, татгалзсаныг оруулаад), эзэнтэй
+router.get('/providers', async (req, res, next) => {
+  try {
+    const r = await pool.query(
+      `SELECT sp.id, sp.name, sp.category, sp.address, sp.status, sp.updated_at, sp.verified_at,
+              sp.view_count, u.name AS owner_name, u.email AS owner_email,
+              (SELECT ROUND(AVG(rating)::numeric, 1)::float8 FROM reviews WHERE provider_id = sp.id AND status = 'visible') AS avg_rating,
+              (SELECT COUNT(*)::int FROM reviews WHERE provider_id = sp.id AND status = 'visible') AS review_count
+       FROM service_providers sp LEFT JOIN users u ON u.id = sp.owner_id
+       ORDER BY (sp.status = 'pending') DESC, sp.name`
+    );
+    res.json(r.rows);
+  } catch (err) {
+    next(err);
   }
-  return { data: f };
+});
+
+// ---------------------------------------------------------------
+// Байгууллагын хүсэлт: шинэ бүртгэл болон "Энэ миний байгууллага"
+// Админ улсын бүртгэлийн дугаар, тусгай зөвшөөрлийг шалгаад шийднэ.
+// ---------------------------------------------------------------
+
+// Хүсэлт гаргагчид шийдвэрийг имэйлээр мэдэгдэх (амжилтгүй бол логт л бичнэ)
+function notifyOrg(email, name, approved, subjectName, reason) {
+  const text = approved
+    ? `Сайн байна уу, ${name}!\n\n"${subjectName}" — таны байгууллагын хүсэлтийг админ баталгаажууллаа. ` +
+      'Одоо PetApp дээр нийтэд "✔ Баталгаажсан" тэмдэгтэй харагдана. Мэдээлэл, үнээ "Миний байгууллага" хэсгээс шинэчлэх боломжтой.'
+    : `Сайн байна уу, ${name}!\n\n"${subjectName}" — таны байгууллагын хүсэлтийг админ зөвшөөрсөнгүй.\n` +
+      `Шалтгаан: ${reason}\n\nМэдээллээ засаад дахин илгээх боломжтой.`;
+  sendEmail(email, `PetApp — байгууллагын хүсэлт ${approved ? 'баталгаажлаа' : 'татгалзсан'}`, text,
+    { button: { text: 'Миний байгууллага', url: `${process.env.APP_URL}/org.html` } })
+    .catch((err) => console.error('Байгууллагын шийдвэрийн имэйл илгээж чадсангүй:', err.message));
 }
+
+// Татгалзах шалтгааныг шалгах
+function readDecision(body) {
+  const action = body.action;
+  const reason = String(body.reason ?? '').trim();
+  if (!['approve', 'reject'].includes(action)) return { error: 'Үйлдэл буруу.' };
+  if (action === 'reject' && (reason.length < 3 || reason.length > 255)) {
+    return { error: 'Татгалзах шалтгаанаа бичнэ үү (3-255 тэмдэгт).' };
+  }
+  return { action, reason };
+}
+
+// GET /api/admin/org-requests — Шийдвэрлэх хүсэлтүүд
+router.get('/org-requests', async (req, res, next) => {
+  try {
+    const providers = await pool.query(
+      `SELECT sp.id, sp.name, sp.category, sp.address, sp.phone, sp.work_hours, sp.description, sp.photo,
+              sp.registration_no, sp.license_no, sp.created_at, sp.updated_at,
+              u.name AS owner_name, u.email AS owner_email, u.phone AS owner_phone, u.contact_name
+       FROM service_providers sp JOIN users u ON u.id = sp.owner_id
+       WHERE sp.status = 'pending'
+       ORDER BY sp.updated_at`
+    );
+    const claims = await pool.query(
+      `SELECT c.id, c.registration_no, c.license_no, c.note, c.created_at,
+              sp.id AS provider_id, sp.name AS provider_name, sp.address, sp.phone AS provider_phone,
+              u.name AS user_name, u.email AS user_email, u.phone AS user_phone, u.contact_name,
+              u.org_category, sp.category AS provider_category
+       FROM provider_claims c
+       JOIN service_providers sp ON sp.id = c.provider_id
+       JOIN users u ON u.id = c.user_id
+       WHERE c.status = 'pending'
+       ORDER BY c.created_at`
+    );
+    res.json({ providers: providers.rows, claims: claims.rows });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/providers/:id/review  { action: approve|reject, reason }
+// Байгууллагын өөрөө бүртгүүлсэн газрыг нийтлэх эсвэл татгалзах
+router.patch('/providers/:id/review', async (req, res, next) => {
+  try {
+    const d = readDecision(req.body);
+    if (d.error) return res.status(400).json({ error: d.error });
+    const id = toId(req.params.id);
+
+    const result = await inTransaction(async (db) => {
+      const r = await db.query(
+        `UPDATE service_providers SET
+           status = $2::varchar,
+           verified_at = CASE WHEN $2::varchar = 'approved' THEN NOW() ELSE verified_at END,
+           review_note = $3
+         WHERE id = $1 AND status = 'pending' AND owner_id IS NOT NULL
+         RETURNING name, owner_id`,
+        [id, d.action === 'approve' ? 'approved' : 'rejected', d.action === 'reject' ? d.reason : null]
+      );
+      if (!r.rows[0]) return null;
+      await audit(db, req.user.id, `provider.${d.action}`, id);
+      const u = await db.query('SELECT name, email FROM users WHERE id = $1', [r.rows[0].owner_id]);
+      return { provider: r.rows[0], owner: u.rows[0] };
+    });
+    if (!result) return res.status(404).json({ error: 'Хүлээгдэж буй бүртгэл олдсонгүй.' });
+
+    notifyOrg(result.owner.email, result.owner.name, d.action === 'approve', result.provider.name, d.reason);
+    res.json({ message: d.action === 'approve' ? 'Нийтэллээ.' : 'Татгалзлаа.' });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// PATCH /api/admin/claims/:id  { action: approve|reject, reason }
+// "Энэ миний байгууллага" хүсэлт: зөвшөөрвөл газрыг тэр хэрэглэгчид шилжүүлж баталгаажуулна
+router.patch('/claims/:id', async (req, res, next) => {
+  try {
+    const d = readDecision(req.body);
+    if (d.error) return res.status(400).json({ error: d.error });
+    const id = toId(req.params.id);
+
+    const result = await inTransaction(async (db) => {
+      // FOR UPDATE: зэрэг хоёр админ шийдвэрлэхээс сэргийлж мөрийг түгжинэ
+      const c = await db.query("SELECT * FROM provider_claims WHERE id = $1 AND status = 'pending' FOR UPDATE", [id]);
+      const claim = c.rows[0];
+      if (!claim) return { status: 404, error: 'Хүлээгдэж буй хүсэлт олдсонгүй.' };
+      const sp = await db.query('SELECT id, name, owner_id FROM service_providers WHERE id = $1 FOR UPDATE', [claim.provider_id]);
+
+      if (d.action === 'approve') {
+        if (sp.rows[0].owner_id) return { status: 409, error: 'Энэ газар аль хэдийн эзэнтэй болсон байна.' };
+        const owns = await db.query('SELECT 1 FROM service_providers WHERE owner_id = $1', [claim.user_id]);
+        if (owns.rows[0]) return { status: 409, error: 'Хүсэлт гаргагч өөр газар эзэмшиж байна.' };
+        await db.query(
+          `UPDATE service_providers SET owner_id = $2, verified_at = NOW(),
+             registration_no = $3, license_no = $4, updated_at = NOW()
+           WHERE id = $1`,
+          [claim.provider_id, claim.user_id, claim.registration_no, claim.license_no]
+        );
+        // Ижил газрын бусад хүлээгдэж буй хүсэлтийг автоматаар татгалзана
+        await db.query(
+          `UPDATE provider_claims SET status = 'rejected', review_note = 'Өөр хүсэлт баталгаажсан.', decided_at = NOW()
+           WHERE provider_id = $1 AND status = 'pending' AND id <> $2`,
+          [claim.provider_id, claim.id]
+        );
+      }
+      await db.query(
+        'UPDATE provider_claims SET status = $2, review_note = $3, decided_at = NOW() WHERE id = $1',
+        [claim.id, d.action === 'approve' ? 'approved' : 'rejected', d.action === 'reject' ? d.reason : null]
+      );
+      await audit(db, req.user.id, `claim.${d.action}`, claim.id);
+      const u = await db.query('SELECT name, email FROM users WHERE id = $1', [claim.user_id]);
+      return { provider: sp.rows[0], user: u.rows[0] };
+    });
+    if (result.error) return res.status(result.status).json({ error: result.error });
+
+    notifyOrg(result.user.email, result.user.name, d.action === 'approve', result.provider.name, d.reason);
+    res.json({ message: d.action === 'approve' ? 'Эзэмшлийг баталгаажууллаа.' : 'Татгалзлаа.' });
+  } catch (err) {
+    next(err);
+  }
+});
 
 // GET /api/admin/providers/:id — Засах маягтад (үнийн жагсаалттай)
 router.get('/providers/:id', async (req, res, next) => {

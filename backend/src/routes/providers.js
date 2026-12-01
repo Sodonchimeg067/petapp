@@ -1,5 +1,5 @@
 // =====================================================================
-// UC-02: Үйлчилгээний газар хайх (мал эмнэлэг, салон, асрамж, дэлгүүр)
+// UC-02: Үйлчилгээний газар хайх (мал эмнэлэг, салон, өдөр өнжүүлэх, дэлгүүр)
 //   - Ангиллаар шүүх, нэр/хаягаар хайх
 //   - Хэрэглэгчийн байршлаас зай тооцож ойрыг нь эхэлж харуулах
 //   - Үнийн мэдээлэл, үйлчилгээгээр үнэ харьцуулах
@@ -50,6 +50,12 @@ function toProvider(row) {
     lat: Number(row.lat),
     lng: Number(row.lng),
     updated_at: row.updated_at,
+    description: row.description,
+    photo: row.photo,
+    // Админ эзэмшлийг (улсын бүртгэл, тусгай зөвшөөрөл) шалгаж баталгаажуулсан эсэх
+    verified: !!row.verified_at,
+    // Эзэнгүй (админы оруулсан) газар — "Энэ миний байгууллага" хүсэлт гаргаж болно
+    claimable: !row.owner_id,
     avg_rating: row.avg_rating,
     review_count: row.review_count || 0,
     // Байршил өгөөгүй үед зай тооцохгүй (null)
@@ -71,7 +77,8 @@ function readCoord(value, limit) {
 router.get('/', async (req, res, next) => {
   try {
     const params = [];
-    const where = [];
+    // Зөвхөн нийтлэгдсэн (админ зөвшөөрсөн) газрууд. Хүлээгдэж буй, татгалзсан нь харагдахгүй.
+    const where = ["sp.status = 'approved'"];
     const lat = readCoord(req.query.lat, 90);
     const lng = readCoord(req.query.lng, 180);
     const hasLocation = lat !== null && lng !== null;
@@ -117,7 +124,7 @@ router.get('/', async (req, res, next) => {
       `SELECT * FROM (
          SELECT sp.*, rt.avg_rating, rt.review_count, ${distanceCol} AS distance_km
          FROM service_providers sp ${RATING_JOIN}
-         ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+         WHERE ${where.join(' AND ')}
        ) t ${outerWhere}
        ORDER BY ${orderBy}
        LIMIT 100`,
@@ -136,7 +143,11 @@ router.get('/', async (req, res, next) => {
 // GET /api/providers/services — Бүх үйлчилгээний нэр (хайлтын санал болгох жагсаалт)
 router.get('/services', async (req, res, next) => {
   try {
-    const r = await pool.query('SELECT DISTINCT service_name FROM price_items ORDER BY service_name');
+    const r = await pool.query(
+      `SELECT DISTINCT pi.service_name FROM price_items pi
+       JOIN service_providers sp ON sp.id = pi.provider_id AND sp.status = 'approved'
+       ORDER BY pi.service_name`
+    );
     res.json(r.rows.map((x) => x.service_name));
   } catch (err) {
     next(err);
@@ -150,9 +161,10 @@ router.get('/prices', async (req, res, next) => {
     if (!q) return res.json([]);
     const r = await pool.query(
       `SELECT pi.id, pi.service_name, pi.price, pi.source, pi.updated_at,
-              sp.id AS provider_id, sp.name AS provider_name, sp.category, sp.address, sp.phone
+              sp.id AS provider_id, sp.name AS provider_name, sp.category, sp.address, sp.phone,
+              (sp.verified_at IS NOT NULL) AS verified
        FROM price_items pi JOIN service_providers sp ON sp.id = pi.provider_id
-       WHERE pi.service_name ILIKE $1
+       WHERE pi.service_name ILIKE $1 AND sp.status = 'approved'
        ORDER BY pi.price, sp.name
        LIMIT 100`,
       ['%' + q + '%']
@@ -171,10 +183,12 @@ router.get('/:id', async (req, res, next) => {
 
     const r = await pool.query(
       `SELECT sp.*, rt.avg_rating, rt.review_count
-       FROM service_providers sp ${RATING_JOIN} WHERE sp.id = $1`,
+       FROM service_providers sp ${RATING_JOIN} WHERE sp.id = $1 AND sp.status = 'approved'`,
       [id]
     );
     if (!r.rows[0]) return res.status(404).json({ error: 'Газар олдсонгүй.' });
+    // Байгууллагын самбарт "хэдэн удаа үзсэн" харуулахын тулд тоолно
+    await pool.query('UPDATE service_providers SET view_count = view_count + 1 WHERE id = $1', [id]);
 
     const prices = await pool.query(
       `SELECT id, service_name, price, source, updated_at
@@ -211,7 +225,7 @@ function readReviewForm(body) {
 
 // Газар байгаа эсэхийг шалгах
 async function providerExists(id) {
-  const r = await pool.query('SELECT id FROM service_providers WHERE id = $1', [Number(id) || 0]);
+  const r = await pool.query("SELECT id FROM service_providers WHERE id = $1 AND status = 'approved'", [Number(id) || 0]);
   return !!r.rows[0];
 }
 
@@ -277,6 +291,10 @@ router.post('/:id/reviews', requireAuth, reviewLimiter, async (req, res, next) =
   try {
     const id = Number(req.params.id) || 0;
     if (!(await providerExists(id))) return res.status(404).json({ error: 'Газар олдсонгүй.' });
+
+    // Байгууллага өөрийгөө үнэлж, үнэлгээгээ хөөргөхөөс сэргийлнэ
+    const own = await pool.query('SELECT 1 FROM service_providers WHERE id = $1 AND owner_id = $2', [id, req.user.id]);
+    if (own.rows[0]) return res.status(403).json({ error: 'Өөрийн байгууллагад сэтгэгдэл бичих боломжгүй.' });
 
     // UC-04.4: зөвшөөрлөө цуцалсан хэрэглэгч нийтэд харагдах контент оруулахгүй
     const u = await pool.query('SELECT consent_given FROM users WHERE id = $1', [req.user.id]);

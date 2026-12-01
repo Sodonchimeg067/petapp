@@ -7,7 +7,9 @@ const crypto = require('crypto');
 const multer = require('multer');
 const sharp = require('sharp');
 
-const UPLOAD_DIR = path.join(__dirname, '..', '..', 'uploads');
+// Зураг хадгалах хавтас. Автомат тест .env-ээс тусдаа хавтас өгч, үндсэн сайтын
+// зургуудад хүрэхгүй байна.
+const UPLOAD_DIR = process.env.UPLOAD_DIR || path.join(__dirname, '..', '..', 'uploads');
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 
 const ALLOWED = ['image/jpeg', 'image/png', 'image/webp'];

@@ -13,21 +13,55 @@
       <h2>Бүртгүүлэх</h2>
       <!-- novalidate: хөтчийн өөрийн англи мэдэгдлийн оронд JS-ээр монгол мэдэгдэл харуулна -->
       <form id="register-form" novalidate>
+        <!-- Бүртгэлийн төрөл: хувь хүн эсвэл байгууллага (эмнэлэг, салон, өдөр өнжүүлэх, дэлгүүр) -->
         <div class="form-group">
-          <label for="name">Нэр *</label>
+          <label>Бүртгэлийн төрөл</label>
+          <div class="account-type" role="radiogroup">
+            <label class="type-option">
+              <input type="radio" name="account_type" value="user" checked>
+              <span><b>🙋 Хувь хүн</b><small>Амьтан бүртгэх, зар нийтлэх, сэтгэгдэл бичих</small></span>
+            </label>
+            <label class="type-option">
+              <input type="radio" name="account_type" value="org">
+              <span><b>🏥 Байгууллага</b><small>Эмнэлэг, салон, өдөр өнжүүлэх, дэлгүүрээ бүртгэж үнээ оруулах</small></span>
+            </label>
+          </div>
+        </div>
+        <!-- Зөвхөн байгууллагад: үйл ажиллагааны төрөл -->
+        <div class="form-group org-only hidden">
+          <label>Байгууллагын төрөл *</label>
+          <div class="category-pick" id="org_category" role="radiogroup">
+            <label><input type="radio" name="org_category" value="clinic"><span>🏥 Мал эмнэлэг</span></label>
+            <label><input type="radio" name="org_category" value="grooming"><span>✂️ Салон</span></label>
+            <label><input type="radio" name="org_category" value="boarding"><span>🏠 Өдөр өнжүүлэх</span></label>
+            <label><input type="radio" name="org_category" value="shop"><span>🛒 Дэлгүүр</span></label>
+          </div>
+          <div class="hint" id="org-category-hint">Мал эмнэлэг бол дараа нь тусгай зөвшөөрлийн дугаар шаардлагатай.</div>
+          <div class="field-error" id="org_category-error"></div>
+        </div>
+        <div class="form-group">
+          <label for="name" id="name-label">Нэр *</label>
           <input id="name" name="name" required maxlength="100" autocomplete="name">
           <div class="field-error" id="name-error"></div>
         </div>
         <div class="form-group">
-          <label for="email">Имэйл *</label>
+          <label for="email" id="email-label">Имэйл *</label>
           <input id="email" name="email" type="email" required maxlength="255" autocomplete="email">
+          <div class="hint org-only hidden">Нэвтрэх, баталгаажуулалтын хариу авах хаяг. Жишээ: info@tanii-emneleg.mn</div>
           <div class="field-error" id="email-error"></div>
         </div>
         <div class="form-group">
-          <label for="phone">Утас</label>
+          <label for="phone" id="phone-label">Утас</label>
           <input id="phone" name="phone" type="tel" maxlength="20" autocomplete="tel" placeholder="99112233">
-          <div class="hint">Заавал биш. Зар нийтлэхэд холбоо барих дугаар болно.</div>
+          <div class="hint" id="phone-hint">Заавал биш. Зар нийтлэхэд холбоо барих дугаар болно.</div>
           <div class="field-error" id="phone-error"></div>
+        </div>
+        <!-- Зөвхөн байгууллагад: бүртгэлийг хариуцах хүн -->
+        <div class="form-group org-only hidden">
+          <label for="contact_name">Хариуцах хүний нэр *</label>
+          <input id="contact_name" name="contact_name" maxlength="100" autocomplete="name" placeholder="Жишээ: Б. Сараа (захирал)">
+          <div class="hint">Админ баталгаажуулахдаа холбогдох хүн. Нийтэд харагдахгүй.</div>
+          <div class="field-error" id="contact_name-error"></div>
         </div>
         <div class="form-group">
           <label for="password">Нууц үг *</label>

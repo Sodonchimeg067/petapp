@@ -14,7 +14,12 @@ document.getElementById('login-form').addEventListener('submit', async (e) => {
       password: document.getElementById('password').value,
     });
     Auth.save(data.token, data.user);
-    location.href = nextUrl(); // нэвтрэхээс өмнө орох гэж байсан хуудас руу буцна
+    // Нэвтрэхээс өмнө орох гэж байсан хуудас руу буцна. Тийм хуудас байхгүй бол
+    // байгууллага → "Миний байгууллага", админ → удирдлага руу.
+    const next = nextUrl();
+    location.href = next !== '/' ? next
+      : data.user.role === 'org' ? '/org.html'
+      : data.user.role === 'admin' ? '/admin.html' : '/';
   } catch (err) {
     showMessage(msg, err.message);
   }

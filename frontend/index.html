@@ -3,26 +3,96 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Нүүр — PetApp</title>
+  <title>PetApp — Тэжээвэр амьтны үйлчилгээ нэг дор</title>
+  <meta name="description" content="Алдсан, олдсон амьтны зар, мал эмнэлэг хайх, үнэ харьцуулах, вакцины сануулга, зөвлөгөө — Улаанбаатар.">
   <link rel="stylesheet" href="/css/style.css">
 </head>
 <body>
   <header id="site-header"></header>
   <main class="container">
+
+    <!-- Гол хэсэг: юу хийдэг сайт болохыг нэг харцаар -->
     <section class="hero">
-      <h1>Тэжээвэр амьтны бүх үйлчилгээ нэг дор</h1>
-      <p>Алдсан, олдсон амьтны зар, мал эмнэлэг, вакцины сануулга, зөвлөгөө.</p>
+      <div>
+        <h1>Тэжээвэр амьтны <em>бүх үйлчилгээ</em> нэг дор</h1>
+        <p>Төөрсөн амьтнаа хурдан олох, ойрын мал эмнэлэг хайх, үнэ харьцуулах, вакцин, туулгын хугацааг цагт нь санах.</p>
+        <div class="actions">
+          <a class="btn btn-large" href="/listings.html">🔍 Алдсан, олдсон зар</a>
+          <a class="btn btn-outline btn-large" href="/services.html?category=clinic">🏥 Мал эмнэлэг хайх</a>
+        </div>
+      </div>
+      <!-- Чимэглэл (зөвхөн компьютер дээр). aria-hidden: дэлгэц уншигч алгасна -->
+      <div class="hero-art" aria-hidden="true">
+        <div class="bubble b1">🐶</div>
+        <div class="bubble b2">🐱</div>
+        <div class="chip c1">💉 Вакцин 3 хоногийн дараа</div>
+        <div class="chip c2">📍 Мал эмнэлэг 1.2 км</div>
+        <div class="chip c3">✅ Эзэндээ буцлаа</div>
+      </div>
     </section>
-    <section class="grid">
-      <a class="card feature" href="/listings.html"><div class="icon">🔍</div><h3>Алдсан / олдсон зар</h3><p>Алга болсон эсвэл олдсон амьтдын зар харах, нийтлэх.</p></a>
-      <a class="card feature" href="/services.html"><div class="icon">🏥</div><h3>Үйлчилгээний газар</h3><p>Мал эмнэлэг, салон, асрамжийн газрыг газрын зураг дээр хайх, үнэ харьцуулах, сэтгэгдэл унших.</p></a>
-      <a class="card feature" href="/pets.html"><div class="icon">💉</div><h3>Миний амьтад</h3><p>Амьтны профайл, вакцин, туулгын бүртгэл, дижитал карт ба сануулга.</p></a>
-      <a class="card feature" href="/articles.html"><div class="icon">📚</div><h3>Зөвлөгөө</h3><p>Арчилгаа, вакцин, туулга, хооллолтын талаарх зөвлөгөө, нийтлэл.</p></a>
+
+    <!-- Үндсэн 4 боломж -->
+    <h2 class="section-title">Юу хийж болох вэ?</h2>
+    <p class="section-sub">Бүртгэлгүйгээр зар, газар, зөвлөгөө үзэх боломжтой.</p>
+    <section class="grid grid-4">
+      <a class="card feature" href="/listings.html">
+        <div class="icon icon-orange">🔍</div>
+        <h3>Алдсан / олдсон зар</h3>
+        <p>Алга болсон эсвэл олдсон амьтдын зарыг газрын зураг дээр харах, QR постертой зар нийтлэх.</p>
+        <span class="more">Зар үзэх →</span>
+      </a>
+      <a class="card feature" href="/services.html">
+        <div class="icon icon-blue">🏥</div>
+        <h3>Үйлчилгээний газар</h3>
+        <p>Мал эмнэлэг, салон, өдөр өнжүүлэх газрыг ойроос нь хайх, үнэ харьцуулах, сэтгэгдэл унших.</p>
+        <span class="more">Газар хайх →</span>
+      </a>
+      <a class="card feature" href="/pets.html">
+        <div class="icon icon-green">💉</div>
+        <h3>Миний амьтад</h3>
+        <p>Амьтны профайл, вакцин, туулгын бүртгэл, QR кодтой дижитал карт, хугацааны сануулга.</p>
+        <span class="more">Амьтнаа бүртгэх →</span>
+      </a>
+      <a class="card feature" href="/articles.html">
+        <div class="icon icon-purple">📚</div>
+        <h3>Зөвлөгөө</h3>
+        <p>Арчилгаа, вакцин, туулга, хооллолт, сургалтын талаарх ойлгомжтой нийтлэлүүд.</p>
+        <span class="more">Унших →</span>
+      </a>
+    </section>
+
+    <!-- Хэрхэн ажилладаг вэ -->
+    <h2 class="section-title">Хэрхэн ажилладаг вэ?</h2>
+    <p class="section-sub">Гуравхан алхам.</p>
+    <section class="how">
+      <div class="card step">
+        <h3>Бүртгүүлэх</h3>
+        <p>Имэйлээрээ нэг минутад бүртгүүлнэ.</p>
+      </div>
+      <div class="card step">
+        <h3>Амьтнаа бүртгэх</h3>
+        <p>Зураг, вакцин, туулгын бүртгэлээ оруулна. Дараагийн хугацааг систем өөрөө тооцно.</p>
+      </div>
+      <div class="card step">
+        <h3>Сануулга авах</h3>
+        <p>Хугацаа ойртоход сайт дээр болон имэйлээр мэдэгдэнэ.</p>
+      </div>
+    </section>
+
+    <!-- Төөрсөн амьтан — хамгийн яаралтай хэрэгцээ -->
+    <section class="cta-band">
+      <div>
+        <h2>Амьтан тань төөрсөн үү?</h2>
+        <p>Эхний цагууд хамгийн чухал. Зар нийтэлж, QR постер хэвлээд хуваалцаарай.</p>
+      </div>
+      <div class="actions" style="margin-top:0">
+        <a class="btn btn-large" href="/listing-form.html">+ Зар нийтлэх</a>
+        <a class="btn btn-ghost btn-large" href="/articles.html?topic=safety">Юу хийх вэ?</a>
+      </div>
     </section>
   </main>
-  <footer>© 2026 PetApp — Тэжээвэр амьтны үйлчилгээний нэгдсэн веб программ</footer>
+  <footer></footer>
   <script src="/js/api.js"></script>
   <script src="/js/layout.js"></script>
-
 </body>
 </html>

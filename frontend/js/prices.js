@@ -6,7 +6,7 @@ const input = document.getElementById('q');
 const result = document.getElementById('result');
 
 // Олон хүний хайдаг үйлчилгээнүүд — нэг дарж хайх товчнууд
-const QUICK = ['Галзуугийн вакцин', 'Иж бүрэн вакцин', 'Үзлэг', 'Дотрын туулга', 'Үс засах', 'Хоногийн асрамж'];
+const QUICK = ['Галзуугийн вакцин', 'Иж бүрэн вакцин', 'Үзлэг', 'Дотрын туулга', 'Үс засах', 'Өдөр өнжүүлэх'];
 document.getElementById('quick').innerHTML = QUICK
   .map((s) => `<button type="button" class="tab" data-q="${escapeHtml(s)}">${escapeHtml(s)}</button>`).join('');
 
@@ -47,7 +47,7 @@ async function search(q) {
               ${rows.map((r) => `
                 <tr>
                   <td>
-                    <a href="/service.html?id=${r.provider_id}">${escapeHtml(r.provider_name)}</a>
+                    <a href="/service.html?id=${r.provider_id}">${escapeHtml(r.provider_name)}</a>${r.verified ? ' <span class="badge-verified" title="Баталгаажсан байгууллага">✔</span>' : ''}
                     <div class="meta">${CATEGORY_ICON[r.category] || ''} ${escapeHtml(r.address)}</div>
                   </td>
                   <td>${escapeHtml(r.service_name)}</td>

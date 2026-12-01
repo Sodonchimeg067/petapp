@@ -13,7 +13,7 @@ router.use(requireAuth);
 router.get('/me', async (req, res, next) => {
   try {
     const result = await pool.query(
-      `SELECT id, name, email, phone, role, consent_given, created_at
+      `SELECT id, name, email, phone, role, consent_given, created_at, contact_name, org_category
        FROM users WHERE id = $1`,
       [req.user.id]
     );
@@ -30,11 +30,16 @@ router.put('/me', async (req, res, next) => {
     const { name, phone } = req.body;
     if (!isText(name, 100)) return res.status(400).json({ error: 'Нэрээ оруулна уу.' });
     if (phone && !isPhone(phone)) return res.status(400).json({ error: 'Утасны дугаар буруу байна.' });
+    // Байгууллагын бүртгэлд хариуцах хүн заавал (хувь хүнд хэрэглэхгүй)
+    const isOrg = req.user.role === 'org';
+    const contactName = isOrg ? String(req.body.contact_name ?? '').trim() : null;
+    if (isOrg && !isText(contactName, 100)) return res.status(400).json({ error: 'Хариуцах хүний нэрийг оруулна уу.' });
+    if (isOrg && !phone) return res.status(400).json({ error: 'Байгууллагын утсыг оруулна уу.' });
 
     const result = await pool.query(
-      `UPDATE users SET name = $2, phone = $3 WHERE id = $1
-       RETURNING id, name, email, phone, role, consent_given`,
-      [req.user.id, name.trim(), phone || null]
+      `UPDATE users SET name = $2, phone = $3, contact_name = $4 WHERE id = $1
+       RETURNING id, name, email, phone, role, consent_given, contact_name, org_category`,
+      [req.user.id, name.trim(), phone || null, contactName]
     );
     res.json(result.rows[0]);
   } catch (err) {

@@ -19,11 +19,14 @@ router.post('/', requireAuth, reportLimiter, async (req, res, next) => {
   try {
     const { target_type, target_id, reason } = req.body;
     if (!['listing', 'review'].includes(target_type)) return res.status(400).json({ error: 'Төрөл буруу.' });
+    // target_id нь эерэг бүхэл тоо байх ёстой ("abc", 1.5, -3 гэх мэтийг 400-аар татгалзана)
+    const targetId = Number(target_id);
+    if (!Number.isInteger(targetId) || targetId <= 0) return res.status(400).json({ error: 'Мэдээлэх зүйлийн дугаар буруу байна.' });
     if (!isText(reason, 255)) return res.status(400).json({ error: 'Шалтгаанаа бичнэ үү (255 тэмдэгт хүртэл).' });
 
     // Мэдээлж буй зүйл байгаа эсэхийг шалгана
     const table = target_type === 'listing' ? 'listings' : 'reviews';
-    const t = await pool.query(`SELECT id, user_id FROM ${table} WHERE id = $1`, [Number(target_id) || 0]);
+    const t = await pool.query(`SELECT id, user_id FROM ${table} WHERE id = $1`, [targetId]);
     if (!t.rows[0]) return res.status(404).json({ error: 'Олдсонгүй.' });
     // Өөрийн зар, сэтгэгдлийг өөрөө мэдээлэх шаардлагагүй (засах, устгах боломжтой)
     if (t.rows[0].user_id === req.user.id) {

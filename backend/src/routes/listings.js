@@ -10,6 +10,7 @@ const { requireAuth } = require('../middleware/auth');
 const optionalAuth = require('../middleware/optionalAuth');
 const { upload, saveImage, deleteImage } = require('../utils/upload');
 const { isText } = require('../utils/validate');
+const { sendEmail } = require('../utils/mailer');
 
 const router = express.Router();
 
@@ -305,6 +306,10 @@ router.get('/:id/replies', requireAuth, async (req, res, next) => {
        ORDER BY r.created_at`,
       isOwner ? [req.params.id] : [req.params.id, req.user.id]
     );
+    // Эзэн хариугаа үзсэн тул 🔔 мэдэгдлүүдийг уншсан болгоно
+    if (isOwner) {
+      await pool.query('UPDATE listing_replies SET read_at = NOW() WHERE listing_id = $1 AND read_at IS NULL', [req.params.id]);
+    }
     res.json({ is_owner: isOwner, items: r.rows });
   } catch (err) {
     next(err);
@@ -324,13 +329,35 @@ router.post('/:id/replies', requireAuth, replyLimiter, async (req, res, next) =>
   try {
     const { message } = req.body;
     if (!isText(message, 1000)) return res.status(400).json({ error: 'Хариу 1-1000 тэмдэгт байна.' });
-    const l = await pool.query("SELECT id FROM listings WHERE id = $1 AND status <> 'hidden'", [req.params.id]);
-    if (!l.rows[0]) return res.status(404).json({ error: 'Зар олдсонгүй.' });
+    const l = await pool.query(
+      `SELECT l.id, l.user_id, l.type, l.species, u.email AS owner_email, u.name AS owner_name
+       FROM listings l JOIN users u ON u.id = l.user_id
+       WHERE l.id = $1 AND l.status <> 'hidden' AND u.is_active`,
+      [Number(req.params.id) || 0]
+    );
+    const listing = l.rows[0];
+    if (!listing) return res.status(404).json({ error: 'Зар олдсонгүй.' });
 
     await pool.query(
       'INSERT INTO listing_replies (listing_id, user_id, message) VALUES ($1, $2, $3)',
-      [req.params.id, req.user.id, message.trim()]
+      [listing.id, req.user.id, message.trim()]
     );
+
+    // Зарын эзэнд имэйлээр мэдэгдэнэ (өөрийн зарт бичсэн бол үгүй).
+    // Хариу аль хэдийн хадгалагдсан тул имэйл амжилтгүй болсон ч хэрэглэгчид алдаа өгөхгүй.
+    if (listing.user_id !== req.user.id) {
+      const u = await pool.query('SELECT name FROM users WHERE id = $1', [req.user.id]);
+      const link = `${process.env.APP_URL}/listing/${listing.id}`;
+      sendEmail(
+        listing.owner_email,
+        `PetApp — таны зарт хариу ирлээ (${listing.species})`,
+        `Сайн байна уу, ${listing.owner_name}!\n\n` +
+          `${u.rows[0].name} таны "${listing.type === 'lost' ? 'Алдсан' : 'Олдсон'}: ${listing.species}" зарт хариу бичлээ:\n\n` +
+          `"${message.trim().slice(0, 500)}"\n\n` +
+          'Холбоо барих мэдээллийг зарын хуудаснаас харна уу.',
+        { button: { text: 'Хариуг харах', url: link } }
+      ).catch((err) => console.error('Хариуны имэйл илгээж чадсангүй:', err.message));
+    }
     res.status(201).json({ message: 'Хариу илгээгдлээ. Зарын эзэн тантай холбогдоно.' });
   } catch (err) {
     next(err);

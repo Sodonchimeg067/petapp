@@ -59,9 +59,11 @@ function setReportBadge(n) {
 Admin.register('dashboard', async () => {
   const s = await api('/api/admin/stats');
   setReportBadge(s.open_reports);
+  setBadge('orgs-badge', s.pending_orgs);
   // [тоо, нэр, дарахад очих хэсэг, анхааруулах эсэх]
   const tiles = [
     [s.open_reports, 'Нээлттэй мэдээлэл', '#reports', s.open_reports > 0],
+    [s.pending_orgs, 'Байгууллагын хүсэлт', '#orgs', s.pending_orgs > 0],
     [s.users, 'Хэрэглэгч', '#users'],
     [s.new_users_week, 'Энэ 7 хоногт бүртгүүлсэн', '#users'],
     [s.inactive_users, 'Идэвхгүй бүртгэл', '#users'],
@@ -260,6 +262,10 @@ const AUDIT_LABELS = {
   'provider.create': ['Газар нэмсэн', (id) => `/service.html?id=${id}`],
   'provider.update': ['Газар засварласан', (id) => `/service.html?id=${id}`],
   'provider.delete': ['Газар устгасан'],
+  'provider.approve': ['Байгууллагын бүртгэл зөвшөөрсөн', (id) => `/service.html?id=${id}`],
+  'provider.reject': ['Байгууллагын бүртгэл татгалзсан'],
+  'claim.approve': ['"Энэ миний байгууллага" зөвшөөрсөн'],
+  'claim.reject': ['"Энэ миний байгууллага" татгалзсан'],
   'price.create': ['Үнэ нэмсэн'],
   'price.update': ['Үнэ засварласан'],
   'price.delete': ['Үнэ устгасан'],
@@ -289,4 +295,86 @@ async function loadAudit() {
 Admin.register('audit', loadAudit);
 document.getElementById('audit-pager').addEventListener('click', (e) => {
   if (e.target.dataset.go) { auditPage = Number(e.target.dataset.go); loadAudit(); }
+});
+
+// =====================================================================
+// Байгууллагын хүсэлт: шинэ бүртгэл болон "Энэ миний байгууллага"
+// =====================================================================
+function setBadge(id, n) {
+  const b = document.getElementById(id);
+  b.textContent = n;
+  b.classList.toggle('hidden', !n);
+}
+
+// Шалгах мэдээлэл (бүртгэлийн дугаар, тусгай зөвшөөрөл, хүсэлт гаргагч)
+function checkInfo(reg, license, name, email, phone, contact) {
+  return `
+    <dl class="info check-info">
+      <dt>Улсын бүртгэлийн дугаар</dt><dd><b>${escapeHtml(reg)}</b></dd>
+      <dt>Тусгай зөвшөөрөл</dt><dd>${license ? escapeHtml(license) : '<span class="meta">оруулаагүй</span>'}</dd>
+      <dt>Хүсэлт гаргасан бүртгэл</dt><dd>${escapeHtml(name)} · ${escapeHtml(email)}${phone ? ' · ' + escapeHtml(phone) : ''}</dd>
+      <dt>Хариуцах хүн</dt><dd>${contact ? escapeHtml(contact) : '<span class="meta">оруулаагүй</span>'}</dd>
+    </dl>`;
+}
+
+async function loadOrgs() {
+  const { providers, claims } = await api('/api/admin/org-requests');
+  setBadge('orgs-badge', providers.length + claims.length);
+  const cards = [
+    ...providers.map((p) => `
+      <div class="card report">
+        <div class="report-head">
+          <span class="tag tag-soon">Шинэ бүртгэл</span>
+          <span class="meta">${formatDateTime(p.updated_at)}</span>
+        </div>
+        ${p.photo ? `<img class="provider-thumb" src="${escapeHtml(p.photo)}" alt="" style="max-width:260px">` : ''}
+        <h3 style="margin:6px 0">${CATEGORY_ICON[p.category] || ''} ${escapeHtml(p.name)}</h3>
+        <div class="meta">${escapeHtml(p.address)} · ☎ ${escapeHtml(p.phone || '—')} · ${escapeHtml(p.work_hours || '')}</div>
+        ${p.description ? `<div class="quote">${escapeHtml(p.description)}</div>` : ''}
+        ${checkInfo(p.registration_no, p.license_no, p.owner_name, p.owner_email, p.owner_phone, p.contact_name)}
+        <div class="actions">
+          <button class="btn btn-small" data-kind="provider" data-act="approve" data-id="${p.id}">✔ Баталгаажуулах</button>
+          <button class="btn btn-danger btn-small" data-kind="provider" data-act="reject" data-id="${p.id}">✖ Татгалзах</button>
+        </div>
+      </div>`),
+    ...claims.map((c) => `
+      <div class="card report">
+        <div class="report-head">
+          <span class="tag tag-lost">"Энэ миний байгууллага"</span>
+          <span class="meta">${formatDateTime(c.created_at)}</span>
+        </div>
+        <h3 style="margin:6px 0"><a href="/service.html?id=${c.provider_id}" target="_blank">${escapeHtml(c.provider_name)}</a></h3>
+        <div class="meta">${escapeHtml(c.address)} · Сайт дээрх утас: ${escapeHtml(c.provider_phone || '—')}</div>
+        ${c.note ? `<div class="quote">${escapeHtml(c.note)}</div>` : ''}
+        ${checkInfo(c.registration_no, c.license_no, c.user_name, c.user_email, c.user_phone, c.contact_name)}
+        <p class="hint meta">Зөвлөмж: сайт дээрх утсаар залгаж хүсэлт гаргагч үнэхээр тэнд ажилладаг эсэхийг лавлана уу.</p>
+        <div class="actions">
+          <button class="btn btn-small" data-kind="claim" data-act="approve" data-id="${c.id}">✔ Эзэмшлийг баталгаажуулах</button>
+          <button class="btn btn-danger btn-small" data-kind="claim" data-act="reject" data-id="${c.id}">✖ Татгалзах</button>
+        </div>
+      </div>`),
+  ];
+  document.getElementById('org-list').innerHTML = cards.length ? cards.join('') : '<p class="empty">Шийдвэрлэх хүсэлт алга. 👍</p>';
+}
+Admin.register('orgs', loadOrgs);
+
+document.getElementById('org-list').addEventListener('click', async (e) => {
+  const btn = e.target.closest('button[data-act]');
+  if (!btn) return;
+  const { kind, act, id } = btn.dataset;
+  let reason = '';
+  if (act === 'reject') {
+    reason = prompt('Татгалзах шалтгаан (хүсэлт гаргагчид имэйлээр очно):');
+    if (!reason || reason.trim().length < 3) return;
+  } else if (!confirm('Баталгаажуулах уу? Нийтэд "✔ Баталгаажсан" тэмдэгтэй харагдана.')) {
+    return;
+  }
+  const url = kind === 'provider' ? `/api/admin/providers/${id}/review` : `/api/admin/claims/${id}`;
+  try {
+    const data = await api(url, 'PATCH', { action: act, reason: reason.trim() });
+    showMessage(msg, data.message, 'success');
+    await loadOrgs();
+  } catch (err) {
+    showMessage(msg, err.message);
+  }
 });

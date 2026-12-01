@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Миний байгууллага — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+  <link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" style="max-width:960px">
+    <div class="page-head">
+      <h2>🏥 Миний байгууллага</h2>
+      <a class="btn btn-outline btn-small hidden" id="public-link" href="#">Нийтэд харагдах хуудас →</a>
+    </div>
+    <div id="msg" class="message"></div>
+
+    <!-- Төлөв: хүлээгдэж буй / баталгаажсан / татгалзсан (JS бөглөнө) -->
+    <div id="status"></div>
+
+    <!-- 1) Газаргүй үед: аль замаар бүртгэхээ сонгоно -->
+    <section id="start" class="hidden">
+      <p class="section-sub" style="text-align:left">Байгууллагаа PetApp дээр нийтлэхийн тулд нэгийг сонгоно уу. Админ улсын бүртгэлийн дугаарыг шалгаж баталгаажуулсны дараа нийтэд харагдана.</p>
+      <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(260px,1fr))">
+        <button type="button" class="card feature" id="choose-new" style="text-align:left;border:1px solid var(--border);cursor:pointer;font:inherit">
+          <div class="icon icon-orange">➕</div>
+          <h3>Шинэ байгууллага бүртгэх</h3>
+          <p>Манай газар PetApp дээр хараахан байхгүй.</p>
+          <span class="more">Бүртгэх →</span>
+        </button>
+        <button type="button" class="card feature" id="choose-claim" style="text-align:left;border:1px solid var(--border);cursor:pointer;font:inherit">
+          <div class="icon icon-blue">🔎</div>
+          <h3>Манай газар аль хэдийн бий</h3>
+          <p>"Энэ миний байгууллага" гэж эзэмших хүсэлт гаргаад мэдээллээ өөрөө шинэчилнэ.</p>
+          <span class="more">Хайх →</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2) "Энэ миний байгууллага" — эзэнгүй газраас хайж сонгох -->
+    <section id="claim" class="card hidden">
+      <h3 style="margin-top:0">Байгууллагаа хайх</h3>
+      <input id="claim-q" type="search" placeholder="Нэр эсвэл хаягаар хайх...">
+      <div id="claim-results" style="margin-top:10px"></div>
+      <form id="claim-form" class="hidden" novalidate style="margin-top:16px">
+        <p>Сонгосон: <b id="claim-name"></b></p>
+        <div class="form-row">
+          <div class="form-group"><label for="cl-reg">Улсын бүртгэлийн дугаар *</label><input id="cl-reg" maxlength="20"></div>
+          <div class="form-group"><label for="cl-license" id="cl-license-label">Тусгай зөвшөөрлийн дугаар</label><input id="cl-license" maxlength="100"></div>
+        </div>
+        <div class="form-group">
+          <label for="cl-note">Нэмэлт тайлбар</label>
+          <textarea id="cl-note" rows="2" maxlength="500" placeholder="Жишээ: Би энэ эмнэлгийн захирал. Холбогдох утас 9911...."></textarea>
+        </div>
+        <div class="actions">
+          <button class="btn" type="submit">Хүсэлт илгээх</button>
+          <button class="btn btn-outline" type="button" id="claim-back">Буцах</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3) Баталгаажсан үед: статистик -->
+    <section id="stats" class="hidden">
+      <div class="stat-grid" id="stat-tiles"></div>
+      <div class="card" id="recent-reviews"></div>
+    </section>
+
+    <!-- 4) Байгууллагын мэдээлэл (шинэ бүртгэх, засах) -->
+    <section id="editor" class="card hidden">
+      <h3 style="margin-top:0" id="editor-title">Байгууллагын мэдээлэл</h3>
+      <form id="provider-form" novalidate>
+        <div class="form-row">
+          <div class="form-group"><label for="pv-name">Байгууллагын нэр *</label><input id="pv-name" name="name" maxlength="150"></div>
+          <div class="form-group"><label for="pv-category">Төрөл *</label><select id="pv-category" name="category"></select></div>
+        </div>
+        <div class="form-group"><label for="pv-address">Хаяг *</label><input id="pv-address" name="address" maxlength="255" placeholder="Дүүрэг, хороо, гудамж, байр"></div>
+        <div class="form-row">
+          <div class="form-group"><label for="pv-phone">Утас *</label><input id="pv-phone" name="phone" maxlength="20"></div>
+          <div class="form-group"><label for="pv-hours">Ажлын цаг</label><input id="pv-hours" name="work_hours" maxlength="100" placeholder="Да-Ба 09:00-18:00, Бя 10:00-14:00"></div>
+        </div>
+        <div class="form-group">
+          <label for="pv-desc">Танилцуулга</label>
+          <textarea id="pv-desc" name="description" rows="3" maxlength="1000" placeholder="Үзүүлдэг үйлчилгээ, мэргэжилтэн, онцлог..."></textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label for="pv-reg">Улсын бүртгэлийн дугаар *</label>
+            <input id="pv-reg" name="registration_no" maxlength="20">
+            <div class="hint" id="pv-reg-hint">Админ шалгахад ашиглана. Нийтэд харагдахгүй.</div>
+          </div>
+          <div class="form-group">
+            <label for="pv-license" id="pv-license-label">Тусгай зөвшөөрлийн дугаар</label>
+            <input id="pv-license" name="license_no" maxlength="100" placeholder="Мал эмнэлэгт заавал">
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Байршил * <span class="meta" id="pv-coords"></span></label>
+          <div class="hint">Газрын зураг дээр байгууллагынхаа байрлалыг дарж тэмдэглэнэ үү.</div>
+          <div id="pv-map" class="map map-small"></div>
+        </div>
+        <div class="form-group">
+          <label for="pv-photo">Зураг</label>
+          <img id="pv-photo-img" class="provider-thumb hidden" alt="" style="max-width:260px">
+          <input id="pv-photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <div class="hint">Байрны гадна тал эсвэл үйлчилгээний зураг. JPG, PNG, WebP, 5 MB хүртэл.</div>
+        </div>
+        <button class="btn" type="submit" id="pv-submit">Илгээх</button>
+        <div id="pv-msg" class="message"></div>
+      </form>
+    </section>
+
+    <!-- 5) Үнийн мэдээлэл (баталгаажсан, хүлээгдэж буй үед) -->
+    <section id="prices" class="card hidden">
+      <h3 style="margin-top:0">💰 Үйлчилгээ ба үнэ</h3>
+      <p class="meta" style="margin-top:0">"Үнэ харьцуулах" хуудсанд таны үнэ бусадтай хамт харагдана. Үнэ өөрчлөгдөх бүрд шинэчилж байгаарай.</p>
+      <div class="table-wrap"><table class="records" id="price-table"></table></div>
+      <form id="price-form" class="price-form" novalidate style="grid-template-columns:2fr 1fr auto auto">
+        <input id="pr-name" placeholder="Үйлчилгээ * (жишээ: Галзуугийн вакцин)" maxlength="150" list="pr-names">
+        <datalist id="pr-names"></datalist>
+        <input id="pr-price" type="number" min="0" step="500" placeholder="Үнэ ₮ *">
+        <button class="btn btn-small" type="submit" id="pr-submit">Нэмэх</button>
+        <button class="btn btn-outline btn-small hidden" type="button" id="pr-cancel">Болих</button>
+      </form>
+      <div id="price-msg" class="message"></div>
+    </section>
+  </main>
+  <footer></footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/vendor/leaflet/leaflet.js"></script>
+  <script src="/js/map.js"></script>
+  <script src="/js/org.js"></script>
+</body>
+</html>

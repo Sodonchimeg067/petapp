@@ -17,6 +17,7 @@
     <nav class="tabs admin-tabs" id="admin-tabs">
       <a class="tab" href="#dashboard">📊 Самбар</a>
       <a class="tab" href="#reports">⚠ Мэдээлэл <span class="badge-count hidden" id="reports-badge"></span></a>
+      <a class="tab" href="#orgs">🏢 Байгууллага <span class="badge-count hidden" id="orgs-badge"></span></a>
       <a class="tab" href="#users">👥 Хэрэглэгч</a>
       <a class="tab" href="#providers">🏥 Газар, үнэ</a>
       <a class="tab" href="#articles">📚 Нийтлэл</a>
@@ -38,6 +39,12 @@
         <button class="tab" data-status="hidden">Нуусан контент</button>
       </div>
       <div id="report-list"></div>
+    </section>
+
+    <!-- ===== Байгууллагын хүсэлт: шинэ бүртгэл, "Энэ миний байгууллага" ===== -->
+    <section id="sec-orgs" class="admin-section hidden">
+      <p class="meta">Улсын бүртгэлийн дугаар, тусгай зөвшөөрлийг шалгаад шийднэ. Шийдвэрийг хүсэлт гаргагчид имэйлээр мэдэгдэнэ.</p>
+      <div id="org-list"></div>
     </section>
 
     <!-- ===== 3. Хэрэглэгч ===== -->

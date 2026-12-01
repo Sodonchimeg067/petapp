@@ -7,7 +7,8 @@
 
 -- Дахин ажиллуулахад алдаа гарахгүйн тулд хуучин хүснэгтүүдийг устгана.
 DROP VIEW IF EXISTS current_health_records;
-DROP TABLE IF EXISTS audit_logs, articles, reports, reviews, price_items,
+-- schema_migrations, provider_claims нь db/migrations/-аар үүсдэг.
+DROP TABLE IF EXISTS schema_migrations, provider_claims, audit_logs, articles, reports, reviews, price_items,
   service_providers, listing_replies, listings, reminders, health_records,
   vaccine_rules, pets, password_resets, users CASCADE;
 
@@ -136,7 +137,8 @@ CREATE TABLE listing_replies (
   listing_id  INT       NOT NULL REFERENCES listings (id) ON DELETE CASCADE,
   user_id     INT       NOT NULL REFERENCES users (id) ON DELETE CASCADE,
   message     TEXT      NOT NULL,
-  created_at  TIMESTAMP NOT NULL DEFAULT NOW()
+  created_at  TIMESTAMP NOT NULL DEFAULT NOW(),
+  read_at     TIMESTAMP NULL                          -- НЭМЭЛТ: зарын эзэн уншсан огноо (🔔 мэдэгдэл)
 );
 CREATE INDEX idx_replies_listing ON listing_replies (listing_id);
 CREATE INDEX idx_replies_user    ON listing_replies (user_id);

@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="mn">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Мэдэгдэл — PetApp</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header id="site-header"></header>
+  <main class="container" style="max-width:760px">
+    <div class="page-head">
+      <h2>🔔 Мэдэгдэл</h2>
+      <button type="button" class="btn btn-outline btn-small hidden" id="read-all-btn">Бүгдийг уншсан болгох</button>
+    </div>
+    <!-- Шүүлтүүр: бүгд / вакцины сануулга / зарын хариу -->
+    <div class="tabs" id="kind-tabs">
+      <button class="tab active" data-kind="">Бүгд</button>
+      <button class="tab" data-kind="reminder">💉 Сануулга</button>
+      <button class="tab" data-kind="reply">💬 Зарын хариу</button>
+    </div>
+    <div id="msg" class="message"></div>
+    <div class="card" style="padding:8px 20px"><div id="list"><p class="meta">Ачаалж байна...</p></div></div>
+  </main>
+  <footer></footer>
+  <script src="/js/api.js"></script>
+  <script src="/js/layout.js"></script>
+  <script src="/js/notifications.js"></script>
+</body>
+</html>

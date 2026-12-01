@@ -106,7 +106,7 @@ const LABELS = {
   gender: { male: 'Эр', female: 'Эм', unknown: 'Тодорхойгүй' },
   record: { vaccine: 'Вакцин', deworming: 'Туулга' },
   // 3-р шат: үйлчилгээний газрын ангилал
-  category: { clinic: 'Мал эмнэлэг', grooming: 'Салон', boarding: 'Асрамж', shop: 'Дэлгүүр' },
+  category: { clinic: 'Мал эмнэлэг', grooming: 'Салон', boarding: 'Өдөр өнжүүлэх', shop: 'Дэлгүүр' },
 };
 const CATEGORY_ICON = { clinic: '🏥', grooming: '✂️', boarding: '🏠', shop: '🛒' };
 // 4-р шат: зөвлөгөөний сэдэв

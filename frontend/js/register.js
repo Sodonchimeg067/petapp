@@ -20,14 +20,24 @@ const val = (id) => document.getElementById(id).value;
 const validators = {
   name: () => {
     const v = val('name').trim();
-    if (!v) return 'Нэрээ оруулна уу.';
+    if (!v) return isOrgType() ? 'Байгууллагын нэрийг оруулна уу.' : 'Нэрээ оруулна уу.';
     if (v.length < 2) return 'Нэр хамгийн багадаа 2 тэмдэгт.';
     return '';
+  },
+  // Зөвхөн байгууллагад заавал
+  org_category: () => {
+    if (!isOrgType()) return '';
+    return document.querySelector('input[name="org_category"]:checked') ? '' : 'Байгууллагын төрлийг сонгоно уу.';
+  },
+  contact_name: () => {
+    if (!isOrgType()) return '';
+    return val('contact_name').trim().length >= 2 ? '' : 'Хариуцах хүний нэрийг оруулна уу.';
   },
   email: () => (isValidEmail(val('email').trim()) ? '' : 'Имэйл хаягаа зөв оруулна уу. Жишээ: bat@gmail.com'),
   // Утас заавал биш: хоосон бол алдаагүй
   phone: () => {
     const v = val('phone').trim();
+    if (!v && isOrgType()) return 'Байгууллагын утсыг оруулна уу.';
     return !v || isValidPhone(v) ? '' : 'Утасны дугаар зөвхөн тоо, +, - агуулна (6-20 тэмдэгт).';
   },
   password: () => {
@@ -112,9 +122,13 @@ form.addEventListener('submit', async (e) => {
       phone: val('phone').trim() || undefined,
       password: val('password'),
       consent: document.getElementById('consent').checked,
+      account_type: accountType(),
+      contact_name: isOrgType() ? val('contact_name').trim() : undefined,
+      org_category: isOrgType() ? (document.querySelector('input[name="org_category"]:checked') || {}).value : undefined,
     });
     Auth.save(data.token, data.user); // бүртгүүлмэгц шууд нэвтэрнэ (NFR-27)
-    location.href = nextUrl();
+    // Байгууллага бол шууд байгууллагаа бүртгэх хуудас руу
+    location.href = data.user.role === 'org' && nextUrl() === '/' ? '/org.html' : nextUrl();
   } catch (err) {
     // Сервер аль талбар буруу болохыг (field) хэлсэн бол тэр талбарын доор харуулна
     const field = err.data && err.data.field;
@@ -128,3 +142,32 @@ form.addEventListener('submit', async (e) => {
     submitBtn.textContent = 'Бүртгүүлэх';
   }
 });
+
+// ----- Бүртгэлийн төрөл -----
+// /register.html?type=org — "Энэ миний байгууллага" товчноос ирвэл байгууллагыг сонгосон байна
+function accountType() {
+  return document.querySelector('input[name="account_type"]:checked').value;
+}
+function isOrgType() {
+  return accountType() === 'org';
+}
+// Төрлөөс хамаарч шошго, тусламж, байгууллагын нэмэлт талбарыг солино
+function updateTypeLabels() {
+  const org = isOrgType();
+  document.getElementById('name-label').textContent = org ? 'Байгууллагын нэр *' : 'Нэр *';
+  document.getElementById('name').placeholder = org ? 'Жишээ: Сарвуу мал эмнэлэг' : '';
+  document.getElementById('name').autocomplete = org ? 'organization' : 'name';
+  document.getElementById('email-label').textContent = org ? 'Байгууллагын имэйл *' : 'Имэйл *';
+  document.getElementById('phone-label').textContent = org ? 'Байгууллагын утас *' : 'Утас';
+  document.getElementById('phone-hint').textContent = org
+    ? 'Үйлчлүүлэгчид холбогдох дугаар.'
+    : 'Заавал биш. Зар нийтлэхэд холбоо барих дугаар болно.';
+  document.querySelectorAll('.org-only').forEach((el) => el.classList.toggle('hidden', !org));
+  // Төрөл солиход өмнөх алдааны мэдэгдлийг арилгана
+  ['name', 'phone', 'contact_name', 'org_category'].forEach((f) => setFieldError(f, ''));
+}
+if (new URLSearchParams(location.search).get('type') === 'org') {
+  document.querySelector('input[name="account_type"][value="org"]').checked = true;
+}
+document.querySelectorAll('input[name="account_type"]').forEach((r) => r.addEventListener('change', updateTypeLabels));
+updateTypeLabels();

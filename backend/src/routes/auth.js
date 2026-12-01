@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const pool = require('../db');
 const { isEmail, isStrongPassword, isText, isPhone } = require('../utils/validate');
 const { sendEmail } = require('../utils/mailer');
+const { CATEGORIES } = require('../utils/providerForm');
 
 const router = express.Router();
 
@@ -31,11 +32,29 @@ router.post('/register', async (req, res, next) => {
     const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     const phone = typeof req.body.phone === 'string' ? req.body.phone.trim() : '';
     const { password, consent } = req.body;
+    // Бүртгэлийн төрөл: хувь хүн ('user') эсвэл байгууллага ('org' — эмнэлэг, салон...).
+    // 'admin'-ыг энд хэзээ ч өгөхгүй — зөвхөн эдгээр хоёроос сонгоно.
+    const role = req.body.account_type === 'org' ? 'org' : 'user';
+    const isOrg = role === 'org';
+    // Байгууллага: name = байгууллагын нэр, email/phone = байгууллагынх,
+    // contact_name = бүртгэлийг хариуцах хүн
+    const contactName = isOrg && typeof req.body.contact_name === 'string' ? req.body.contact_name.trim() : '';
+    // Байгууллагын төрөл: мал эмнэлэг / салон / өдөр өнжүүлэх / дэлгүүр
+    const orgCategory = isOrg ? req.body.org_category : null;
 
     // 1) Оролтыг шалгах (NFR-17). Хөтөч дээр шалгасан ч сервер дээр заавал дахин шалгана.
-    if (!isText(name, 100) || name.length < 2) return res.status(400).json({ error: 'Нэрээ оруулна уу (2-100 тэмдэгт).', field: 'name' });
+    if (!isText(name, 100) || name.length < 2) {
+      return res.status(400).json({ error: isOrg ? 'Байгууллагын нэрийг оруулна уу (2-100 тэмдэгт).' : 'Нэрээ оруулна уу (2-100 тэмдэгт).', field: 'name' });
+    }
     if (!isEmail(email) || email.length > 255) return res.status(400).json({ error: 'Имэйл хаяг буруу байна.', field: 'email' });
+    if (isOrg && !phone) return res.status(400).json({ error: 'Байгууллагын утсыг оруулна уу.', field: 'phone' });
     if (phone && !isPhone(phone)) return res.status(400).json({ error: 'Утасны дугаар буруу байна.', field: 'phone' });
+    if (isOrg && !CATEGORIES.includes(orgCategory)) {
+      return res.status(400).json({ error: 'Байгууллагын төрлийг сонгоно уу.', field: 'org_category' });
+    }
+    if (isOrg && (!isText(contactName, 100) || contactName.length < 2)) {
+      return res.status(400).json({ error: 'Хариуцах хүний нэрийг оруулна уу.', field: 'contact_name' });
+    }
     if (!isStrongPassword(password)) {
       return res.status(400).json({ error: 'Нууц үг 8-аас дээш тэмдэгттэй, үсэг болон тоо агуулсан байх ёстой.', field: 'password' });
     }
@@ -58,10 +77,10 @@ router.post('/register', async (req, res, next) => {
     let result;
     try {
       result = await pool.query(
-        `INSERT INTO users (name, email, phone, password_hash, consent_given)
-         VALUES ($1, $2, $3, $4, TRUE)
-         RETURNING id, name, email, phone, role`,
-        [name, email, phone || null, passwordHash]
+        `INSERT INTO users (name, email, phone, password_hash, consent_given, role, contact_name, org_category)
+         VALUES ($1, $2, $3, $4, TRUE, $5, $6, $7)
+         RETURNING id, name, email, phone, role, contact_name, org_category`,
+        [name, email, phone || null, passwordHash, role, contactName || null, orgCategory]
       );
     } catch (err) {
       // Нэг имэйлээр зэрэг хоёр хүсэлт ирвэл 2-р алхмыг хоёулаа давж болно.
@@ -91,7 +110,13 @@ router.post('/login', async (req, res, next) => {
       return res.status(400).json({ error: 'Имэйл болон нууц үгээ оруулна уу.' });
     }
 
-    const result = await pool.query('SELECT * FROM users WHERE email = $1', [email.toLowerCase()]);
+    // is_locked-ийг SQL дотор тооцно. locked_until нь цагийн бүсгүй (TIMESTAMP) тул
+    // JavaScript-ийн Date-тэй харьцуулбал серверийн цагийн бүсээр (Монголд +8 цаг)
+    // буруу уншигдаж түгжээ ажиллахгүй болдог — өгөгдлийн сангийн NOW()-той харьцуулна.
+    const result = await pool.query(
+      'SELECT *, (locked_until IS NOT NULL AND locked_until > NOW()) AS is_locked FROM users WHERE email = $1',
+      [email.toLowerCase()]
+    );
     const user = result.rows[0];
     // Имэйл эсвэл нууц үгийн аль нь буруу болохыг хэлэхгүй (аюулгүй байдлын үүднээс)
     const wrong = { error: 'Имэйл эсвэл нууц үг буруу байна.' };
@@ -102,7 +127,7 @@ router.post('/login', async (req, res, next) => {
     }
 
     // Түгжигдсэн эсэх (NFR-19)
-    if (user.locked_until && new Date(user.locked_until) > new Date()) {
+    if (user.is_locked) {
       return res.status(423).json({ error: `Олон удаа буруу оролдсон тул бүртгэл түр түгжигдсэн. ${LOCK_MINUTES} минутын дараа дахин оролдоно уу.` });
     }
 
@@ -127,7 +152,7 @@ router.post('/login', async (req, res, next) => {
 
     res.json({
       token: createToken(user),
-      user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role },
+      user: { id: user.id, name: user.name, email: user.email, phone: user.phone, role: user.role, org_category: user.org_category },
     });
   } catch (err) {
     next(err);

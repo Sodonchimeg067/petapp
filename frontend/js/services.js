@@ -25,7 +25,8 @@ function cardHtml(p) {
         <span class="tag tag-status">${CATEGORY_ICON[p.category] || ''} ${LABELS.category[p.category] || escapeHtml(p.category)}</span>
         ${p.distance_km !== null ? `<span class="meta">📍 ${formatDistance(p.distance_km)}</span>` : ''}
       </div>
-      <h3><a href="/service.html?id=${p.id}">${escapeHtml(p.name)}</a></h3>
+      ${p.photo ? `<img class="provider-thumb" src="${escapeHtml(p.photo)}" alt="" loading="lazy">` : ''}
+      <h3><a href="/service.html?id=${p.id}">${escapeHtml(p.name)}</a>${p.verified ? ' <span class="badge-verified" title="Баталгаажсан байгууллага">✔</span>' : ''}</h3>
       <div class="meta">
         ${p.review_count
           ? `${stars(p.avg_rating)} <b>${p.avg_rating}</b> (${p.review_count} сэтгэгдэл)`

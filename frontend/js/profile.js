@@ -8,6 +8,12 @@ async function loadProfile() {
   const me = await api('/api/users/me');
   document.getElementById('email').value = me.email;
   document.getElementById('name').value = me.name;
+  // Байгууллагын бүртгэл: нэр нь байгууллагын нэр, хариуцах хүн тусдаа
+  if (me.role === 'org') {
+    document.getElementById('name-label').textContent = 'Байгууллагын нэр';
+    document.getElementById('contact-group').classList.remove('hidden');
+    document.getElementById('contact_name').value = me.contact_name || '';
+  }
   document.getElementById('phone').value = me.phone || '';
   renderConsent(me.consent_given);
 }
@@ -26,6 +32,7 @@ document.getElementById('profile-form').addEventListener('submit', async (e) => 
     const user = await api('/api/users/me', 'PUT', {
       name: document.getElementById('name').value,
       phone: document.getElementById('phone').value || undefined,
+      contact_name: document.getElementById('contact_name').value.trim() || undefined,
     });
     Auth.save(Auth.getToken(), user); // header дээрх нэрийг шинэчлэх
     showMessage(msg, 'Хадгалагдлаа.', 'success');

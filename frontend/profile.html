@@ -15,7 +15,9 @@
       <h3>Хувийн мэдээлэл</h3>
       <form id="profile-form" novalidate>
         <div class="form-group"><label>Имэйл</label><input id="email" disabled></div>
-        <div class="form-group"><label for="name">Нэр</label><input id="name" required maxlength="100"></div>
+        <div class="form-group"><label for="name" id="name-label">Нэр</label><input id="name" required maxlength="100"></div>
+        <!-- Зөвхөн байгууллагын бүртгэлд -->
+        <div class="form-group hidden" id="contact-group"><label for="contact_name">Хариуцах хүний нэр</label><input id="contact_name" maxlength="100"></div>
         <div class="form-group"><label for="phone">Утас</label><input id="phone" type="tel"></div>
         <button class="btn" type="submit">Хадгалах</button>
         <div id="profile-msg" class="message"></div>
