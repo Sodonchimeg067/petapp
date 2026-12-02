@@ -97,7 +97,7 @@ function startReminderJob() {
   const tick = () =>
     runReminderCheck()
       .then((n) => { if (n) console.log(`Сануулга: ${n} шинэ сануулга үүслээ.`); })
-      .catch((err) => console.error('Сануулгын ажилд алдаа:', err.message));
+      .catch((err) => console.error('Сануулгын ажилд алдаа:', err.message || err.code || (err.errors && err.errors[0] && err.errors[0].code)));
   tick();
   setInterval(tick, CHECK_MINUTES * 60 * 1000).unref();
 }

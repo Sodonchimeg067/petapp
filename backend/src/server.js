@@ -24,6 +24,14 @@ const app = require('./app');
 const PORT = process.env.PORT || 4000;
 app.listen(PORT, () => {
   console.log(`Сервер ажиллаж байна: http://localhost:${PORT}`);
+  // Өгөгдлийн сан асаалттай эсэхийг шууд шалгаж, асуудлыг эхнээс нь мэдэгдэнэ
+  require('./db').query('SELECT 1')
+    .then(() => console.log('Өгөгдлийн сан: холбогдсон.'))
+    .catch((err) => {
+      console.error(`⚠ Өгөгдлийн сантай холбогдож чадсангүй (${err.code || (err.errors && err.errors[0].code) || err.message}).`);
+      console.error('  Docker асаалттай эсэхийг шалгаад төслийн хавтсанд:  docker compose up -d');
+      console.error('  Сан асмагц сервер өөрөө дахин холбогдоно (дахин асаах шаардлагагүй).');
+    });
   // UC-05.4: Вакцин/туулгын сануулгыг тогтмол шалгаж илгээх ажлыг эхлүүлнэ
   require('./jobs/reminders').startReminderJob();
   // SMTP тохиргоо зөв эсэхийг шалгаж консолд мэдэгдэнэ

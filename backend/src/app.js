@@ -57,7 +57,15 @@ app.use('/api/org', require('./routes/org'));
 app.use('/api/experts', require('./routes/experts'));
 
 // Серверийн төлөв шалгах
-app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
+// Серверийн төлөв шалгах: өгөгдлийн сантай холбогдож байгаа эсэхийг ч харуулна
+app.get('/api/health', async (req, res) => {
+  try {
+    await require('./db').query('SELECT 1');
+    res.json({ status: 'ok', db: 'ok' });
+  } catch (err) {
+    res.status(503).json({ status: 'error', db: 'down' });
+  }
+});
 
 // Олдоогүй API хаяг
 app.use('/api', (req, res) => res.status(404).json({ error: 'Хаяг олдсонгүй.' }));
@@ -73,10 +81,37 @@ app.get('/listing/:id', require('./routes/sharePage'));
 // ----- Frontend (статик файл) -----
 app.use(express.static(path.join(__dirname, '..', '..', 'frontend')));
 
+// ----- Өгөгдлийн сангийн холболтын алдаа -----
+// ECONNREFUSED — сан унтарсан/порт буруу, ENOTFOUND — хост буруу,
+// 57P03 — сан асаж байна, 28P01/28000 — нэвтрэх нэр, нууц үг буруу
+const DB_CONN_CODES = ['ECONNREFUSED', 'ENOTFOUND', 'ETIMEDOUT', 'ECONNRESET', '57P03', '28P01', '28000', '3D000'];
+function isDbConnectionError(err) {
+  return DB_CONN_CODES.includes(err.code) ||
+    (Array.isArray(err.errors) && err.errors.some((e) => DB_CONN_CODES.includes(e.code)));
+}
+// Терминалд 30 секундэд нэг л удаа анхааруулна (хүсэлт бүрт давтахгүй)
+let lastDbWarning = 0;
+function logDbDown(err) {
+  if (Date.now() - lastDbWarning < 30000) return;
+  lastDbWarning = Date.now();
+  const code = err.code || (err.errors && err.errors[0] && err.errors[0].code);
+  console.error(`⚠ Өгөгдлийн сантай холбогдож чадсангүй (${code}).`);
+  console.error(code === '28P01' || code === '28000'
+    ? '  .env-ийн DATABASE_URL дахь хэрэглэгчийн нэр, нууц үгийг шалгана уу.'
+    : '  Docker асаалттай эсэхийг шалгаад төслийн хавтсанд:  docker compose up -d');
+}
+
 // ----- Алдаа барих (NFR-07: ойлгомжтой алдааны мэдэгдэл) -----
 app.use((err, req, res, next) => {
   // Зургийн алдаа (multer)
   // Хүсэлтийн бие буруу JSON (жишээ нь хаалт дутуу) — клиентийн алдаа
+  // Өгөгдлийн сантай холбогдож чадаагүй (унтарсан, порт буруу, нууц үг буруу г.м.).
+  // Хэрэглэгчид ойлгомжтой мэдэгдэл, терминалд шалтгаан ба засах аргыг богино бичнэ
+  // (урт stack trace хуудас бүрт давтагдахгүй).
+  if (isDbConnectionError(err)) {
+    logDbDown(err);
+    return res.status(503).json({ error: 'Өгөгдлийн сантай холбогдож чадсангүй. Түр хүлээгээд дахин оролдоно уу.' });
+  }
   if (err.type === 'entity.parse.failed') {
     return res.status(400).json({ error: 'Хүсэлтийн өгөгдөл буруу хэлбэртэй байна.' });
   }
